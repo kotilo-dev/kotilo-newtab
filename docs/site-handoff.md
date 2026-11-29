@@ -13,6 +13,9 @@ Kotilo New Tab (browser extension for Chrome and Firefox) is being published to 
    - Must be reachable without JavaScript and must not set tracking cookies (the policy says no tracking).
    - When this URL works, tell the extension maintainer so it can be entered in both store forms and in `store/listing.md`.
 
+1b. **Update the privacy page for version 3.3.0** (added 2026-11-29)
+   - Re-render `/newtab/privacy/` from the current `PRIVACY.md` ("Last updated" 29 November 2026). New in 3.3.0: the `contextMenus` permission (right-click "Add to reading list"); optional connections the user turns on themselves: GitHub (`api.github.com`, with the user's own token kept on the device) and a calendar (ICS) address; an optional choice of search engine (Google, DuckDuckGo, Bing, Ecosia or a custom address); new sync data (countdowns, habits, agenda events) and local data (reading list, layouts with schedules, Pomodoro history). Zen mode was removed, so drop any mention of it.
+   - Product page: if it lists features or shows zen mode, replace zen mode with layouts and mention the new cards (countdown, habits, reading list, agenda, GitHub) and the command palette (type `>` in the search box).
 1a. **Update the privacy page for version 3.2.0** (added 2026-11-25)
    - Re-render `/newtab/privacy/` from the current `PRIVACY.md`. New in 3.2.0: the daily background photo is fetched from Wikimedia (`api.wikimedia.org`, `upload.wikimedia.org`); the new `search` permission (web search goes to the browser's default search engine); saved sessions are stored as ordinary bookmarks; backups are a JSON file the user downloads and imports. The "Last updated" date in `PRIVACY.md` is 25 November 2026.
    - Also add Wikimedia to the "Data" row in the table below.

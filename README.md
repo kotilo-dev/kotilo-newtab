@@ -17,20 +17,28 @@ Part of [Kotilo](https://kotilo.dev) · Türkçe: [aşağıda](#türkçe)
 
 ## Features
 
-- **Bookmarks sidebar:** browse folders in place, filter the sidebar as you type, search all bookmarks and open tabs, add, edit, delete and drag to reorder. Changes go straight to your browser's bookmarks.
-- **Web search** with the search engine you chose in your browser; the results list always ends with "Search the web for …".
-- **Recent and top sites, saved sessions:** recently closed tabs and your most visited sites, one click away. Save the open tabs of a window under a name you choose as a bookmark folder (Other bookmarks › Kotilo sessions), rename it later and reopen it in a new window.
+- **Bookmarks sidebar:** browse folders in place, filter the sidebar as you type, search all bookmarks and open tabs, add, edit, delete and drag to reorder. Changes go straight to your browser's bookmarks. With the sidebar hidden, the bookmark button next to "☰ Sidebar" opens the bookmarks bar as a cascading menu.
+- **Web search** with the search engine you chose in your browser, or Google, DuckDuckGo, Bing, Ecosia or your own address (⚙ Settings → Region); the results list always ends with "Search the web for …".
+- **Command palette:** type `>` in the search box for commands: switch layout, add a to-do (`>todo buy milk`), add to notes, save a link for later (`>read example.com`), add an event or countdown, tick a habit, start the Pomodoro, show or hide a card, open settings.
+- **Recent and top sites:** recently closed tabs and your most visited sites, one click away.
+- **Saved sessions (own sidebar tab):** save the open tabs of a window under a name you choose, as many times as you like. Each session is a bookmark folder (Other bookmarks › Kotilo sessions); expand it to see its tabs, open them all in a new window, rename or delete it.
 - **News:** add any RSS or Atom feed (or a site address; its feed is found automatically) and filter by source.
 - **Clock and calendar:** world clocks; a monthly calendar with ISO week numbers and public holidays for your country (from Nager.Date).
 - **Weather:** current conditions, hourly and 5-day forecast (Open-Meteo), in °C or °F.
-- **Daily focus, to-dos, notes and Pomodoro.**
+- **Quick launch:** a card of site tiles you pick yourself. Add with +, right-click a tile to edit or remove it, drag to reorder; the list syncs with your browser account.
+- **Layouts:** Settings → Appearance is your layout. Changes show at once; press Save to keep them in the open layout, or Save as to store them as a new named layout (for example "Focus" or "Anime") and leave the original untouched. Revert goes back to the saved state. Switch layouts from the top-right menu or the picker at the top of Appearance. A layout remembers the cards and their order, what is shown (including the search bar and world clocks), the accent colour, the background and its own quick launch sites. Layouts other than Default stay on this device. A layout can also open by itself at set hours and days (for example "Work" 09:00–18:00 on weekdays); when the time is over, the page goes back to the previous layout unless you switched yourself.
+- **Daily focus, to-dos, notes and Pomodoro**; the Pomodoro card has a Stats tab with minutes and sessions today, a 7-day chart and your streak.
+- **Countdown:** days left until a holiday, release or birthday.
+- **Habits:** tick each habit once a day; see the last 7 days and your streak.
+- **Reading list:** save links for later from the card, the command palette or by right-clicking any page or link ("Add to reading list"). Stays on this device.
+- **Agenda:** the next 7 days in one list: your own events, public holidays, countdowns and, optionally, a calendar you connect with its secret iCal (ICS) address (Google, Outlook, Apple).
+- **GitHub:** pull requests waiting for your review, your own open pull requests and the unread notification count, with your own personal access token (kept on this device).
 - **Markets:** exchange rates in your own currency with a converter; gold, silver, platinum and palladium per ounce or gram; Bitcoin, Ethereum and other major coins. Daily data from the free, public-domain [currency-api](https://github.com/fawazahmed0/exchange-api).
   - Optional **US stocks and ETFs** with your own free [Finnhub](https://finnhub.io) API key.
   - Optional regional fund source: Turkey (TEFAS), off by default.
 - **Quote of the day** from BrainyQuote's daily feed, with an offline list as a fallback.
-- **Backgrounds:** a new [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Picture_of_the_day) picture of the day (the default for new installs, with author and licence shown), or your own photos and looping videos, stored on your device.
-- **Zen mode:** Alt+Z (or ◐ Zen in the sidebar) leaves only the clock, date and background; Esc brings everything back.
-- **Settings sync** through your browser account; accent colours; show, hide and reorder the cards. **Backup:** export and import your settings, to-dos, notes and news sources as a JSON file (wallpapers and your Finnhub key are not included).
+- **Backgrounds:** a new [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Picture_of_the_day) picture of the day (the default for new installs, with author and licence shown), or your own photos and looping videos, stored on your device. Blur and darken sliders help text stay readable.
+- **Settings sync** through your browser account; click outside the settings panel to close it; five accent colours or your own as a hex code (#3fa9f5); show, hide, reorder and widen the cards (⇔ makes a card take two places). Cards stay on one row: as many as fit (up to five) are shown, and arrows or a sideways scroll bring in the rest; with only a few cards they keep their size and stay centred. **Backup:** export and import your settings, to-dos, notes, quick launch sites, countdowns, habits, events, reading list and news sources as a JSON file (wallpapers, your Finnhub key and your GitHub token are not included).
 - **Language:** English or Turkish, following your browser by default (⚙ Settings → Region and units → Language).
 
 On first run, the base currency, holiday country and units are guessed from your browser language; change them under ⚙ Settings → Region and units.
