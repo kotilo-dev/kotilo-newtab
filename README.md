@@ -4,6 +4,10 @@
 
 Part of [Kotilo](https://kotilo.dev) · Türkçe: [aşağıda](#türkçe)
 
+![Kotilo New Tab: bookmarks sidebar, clock, search, to-dos, notes, markets and the picture of the day](store/screenshots/1-main.png)
+
+**How to use it:** see the [illustrated user guide in the wiki](https://github.com/kotilo-dev/kotilo-newtab/wiki).
+
 ## Install
 
 - **Chrome** and Chromium browsers (Edge, Brave, Opera): [Chrome Web Store](https://chromewebstore.google.com/detail/kotilo-new-tab/jkalagachkdlnpmbgaoimmgkpgmbnhii)
@@ -64,4 +68,4 @@ Bugs and ideas: [GitHub issues](https://github.com/kotilo-dev/kotilo-newtab/issu
 
 Kotilo New Tab, Chrome ve Firefox için yeni sekme sayfası: yer imi çubuğun kenar çubuğunda; saat, hava durumu, takvim, yapılacaklar, not, haber akışları, Pomodoro ve döviz kurlarıyla birlikte. Arayüz Türkçe ve İngilizce; tarayıcı diline göre seçilir, ⚙ Ayarlar → Bölge ve birimler → Dil bölümünden değiştirilir. Arka planda her gün yeni bir Wikimedia Commons fotoğrafı, tarayıcının kendi arama motoruyla web araması, kayıtlı oturumlar, sade mod (Alt+Z) ve yedekleme de var. Hesap yok, izleme yok, reklam yok. Ana para birimi, tatil ülkesi ve birimler ilk açılışta tarayıcı dilinden tahmin edilir; ⚙ Settings → Region and units bölümünden değiştirilir. Türkiye kullanıcıları için TEFAS fonları Settings → Markets → Funds altında açılabilir.
 
-Kurulum: [Chrome Web Mağazası](https://chromewebstore.google.com/detail/kotilo-new-tab/jkalagachkdlnpmbgaoimmgkpgmbnhii) · [Firefox Eklentileri](https://addons.mozilla.org/firefox/addon/kotilo-new-tab/) · [Tanıtım videosu (YouTube)](https://youtu.be/OaJ765YvvEo)
+Kurulum: [Chrome Web Mağazası](https://chromewebstore.google.com/detail/kotilo-new-tab/jkalagachkdlnpmbgaoimmgkpgmbnhii) · [Firefox Eklentileri](https://addons.mozilla.org/firefox/addon/kotilo-new-tab/) · [Tanıtım videosu (YouTube)](https://youtu.be/OaJ765YvvEo) · [Kullanım kılavuzu (wiki, İngilizce)](https://github.com/kotilo-dev/kotilo-newtab/wiki)

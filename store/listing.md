@@ -4,8 +4,8 @@
 Kotilo New Tab
 
 ## Status
-- Firefox (AMO): public since 2026-11-09 at https://addons.mozilla.org/firefox/addon/kotilo-new-tab/ (version 3.0.0, MIT, category Tabs). The privacy policy text must be pasted in the Developer Hub (the API ignored it).
-- Chrome Web Store: public since 2026-11-13 at https://chromewebstore.google.com/detail/kotilo-new-tab/jkalagachkdlnpmbgaoimmgkpgmbnhii (version 3.0.0, store ID jkalagachkdlnpmbgaoimmgkpgmbnhii; differs from the unpacked ID because store packages have no `key`). Upload new versions as dist/kotilo-newtab-<version>-chrome-store.zip.
+- Firefox (AMO): public since 2026-11-09 at https://addons.mozilla.org/firefox/addon/kotilo-new-tab/ (first version 3.0.0, current 3.2.0 since 2026-11-26; MIT, category Tabs). The privacy policy text must be pasted in the Developer Hub (the API ignored it).
+- Chrome Web Store: public since 2026-11-13 at https://chromewebstore.google.com/detail/kotilo-new-tab/jkalagachkdlnpmbgaoimmgkpgmbnhii (first version 3.0.0, current 3.2.0 since 2026-11-26; store ID jkalagachkdlnpmbgaoimmgkpgmbnhii; differs from the unpacked ID because store packages have no `key`). Upload new versions as dist/kotilo-newtab-<version>-chrome-store.zip.
 
 ## Links
 - Product page / homepage: https://kotilo.dev/newtab/
@@ -92,6 +92,6 @@ No. All code is in the package; only data (JSON, XML) is fetched.
 - The developer does not collect or transfer user data; no data is sold or used for advertising or credit decisions.
 
 ## Screenshots
-`store/screenshots/` holds five 1280×800 24-bit PNGs (no alpha), made with sample data: (1) start page, (2) bookmark folder in the sidebar, (3) Metals tab, (4) calendar, (5) settings panel.
+`store/screenshots/` holds six 1280×800 PNGs of version 3.2.0, made with sample data and the Wikimedia Commons picture of the day: (1) start page, (2) search across tabs, bookmarks and the web, (3) bookmark folder in the sidebar, (4) news feeds, (5) settings panel, (6) zen mode. More screenshots and a how-to guide: https://github.com/kotilo-dev/kotilo-newtab/wiki
 
 Background in all five: Sanford Robinson Gifford, *The Artist Sketching at Mount Desert, Maine* (1864–1865), National Gallery of Art, Washington, accession 2004.99.1. Public domain (NGA Open Access): https://www.nga.gov/artworks/121618-artist-sketching-mount-desert-maine
