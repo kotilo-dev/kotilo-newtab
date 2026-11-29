@@ -1,6 +1,6 @@
 'use strict';
 /* Ayarlar paneli ve dünya saatleri. Ayarlar Chrome hesabıyla senkronlanır (ext.storage.sync → "settings").
-   newtab.js ve widgets.js'ten sonra yüklenir ($, el, syncStore, toggleBgPanel onlardan gelir). */
+   newtab.js ve widgets.js'ten sonra yüklenir ($, el, syncStore, renderBgPanel onlardan gelir). */
 
 /* ---------------------------------------------------------
    Bölge tahmini: ilk açılışta tarayıcı dilinin ülkesinden (örn. en-US → US, de-DE → DE, tr → TR)
@@ -28,9 +28,13 @@ const GUESS = guessRegion();
 const FX_DEFAULT = ['usd', 'eur', 'gbp', 'jpy', 'chf'].filter((c) => c !== GUESS.base).slice(0, 4);
 
 const DEFAULT_SETTINGS = {
-  cards: { todo: true, notes: true, markets: true, pomo: true },
-  order: ['todo', 'notes', 'markets', 'pomo'], // kartların görünüm sırası (hava durumu hariç)
-  seconds: true, quote: true, focus: true, weather: true, sidebar: true,
+  // 3.3 kartları (geri sayım, alışkanlık, okuma listesi, ajanda, GitHub) varsayılan kapalı: mevcut ekran kalabalıklaşmasın.
+  cards: { quick: true, todo: true, notes: true, markets: true, pomo: true, countdown: false, habits: false, reading: false, agenda: false, github: false },
+  order: ['quick', 'todo', 'notes', 'markets', 'pomo', 'weather', 'countdown', 'habits', 'reading', 'agenda', 'github'], // görünüm sırası (eski kayıtlarda olmayanlar sona eklenir)
+  wide: {}, // şeritte iki kart yeri kaplayan kartlar: { notes: true }
+  bgBlur: 0, bgDim: 0, // arka plan bulanıklığı (px) ve ek kararma (%)
+  engine: 'browser', engineUrl: '', // arama motoru: 'browser' tarayıcının seçtiği; özel adreste %s aranan metin
+  seconds: true, quote: true, focus: true, weather: true, sidebar: true, search: true, worldClocks: true,
   accent: 'blue',
   clocks: [],
   region: GUESS,
@@ -42,9 +46,30 @@ const DEFAULT_SETTINGS = {
   },
 };
 const ACCENTS = { blue: '#2f6fed', green: '#1a8f5a', purple: '#7c4dff', orange: '#e8710a', pink: '#d63384' };
+// Vurgu rengi hazır bir ad (blue…) ya da kullanıcının yazdığı "#rrggbb" olabilir. Kısa yazım (#f80) ve başta # olmaması kabul edilir.
+function normHex(v) {
+  const m = String(v || '').trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!m) return null;
+  const h = m[1].length === 3 ? [...m[1]].map((c) => c + c).join('') : m[1];
+  return '#' + h.toLowerCase();
+}
+function applyAccent(a) {
+  const root = document.documentElement;
+  const hex = ACCENTS[a] ? null : normHex(a);
+  if (hex) {
+    // Özel renk: hazır renklerin CSS kuralları devre dışı; yumuşak tonu kart rengiyle karıştırarak açık/koyu temaya uyar.
+    delete root.dataset.accent;
+    root.style.setProperty('--accent', hex);
+    root.style.setProperty('--accent-soft', `color-mix(in srgb, ${hex} 18%, var(--card))`);
+  } else {
+    root.dataset.accent = ACCENTS[a] ? a : 'blue';
+    root.style.removeProperty('--accent');
+    root.style.removeProperty('--accent-soft');
+  }
+}
 let settings = structuredClone(DEFAULT_SETTINGS);
 
-const NESTED = new Set(['cards', 'region', 'markets']);
+const NESTED = new Set(['cards', 'region', 'markets', 'wide']);
 function mergeSettings(saved) {
   const s = structuredClone(DEFAULT_SETTINGS);
   if (!saved) return s;
@@ -64,31 +89,53 @@ function migrateV2(saved) {
     markets: { fx: ['usd', 'eur', 'gbp'], metals: ['xau', 'xag'], metalUnit: 'g', crypto: ['btc', 'eth'], stocks: [], finnhubKey: '', funds, tefas: funds.length > 0 },
   };
 }
-const CARD_IDS = ['todo', 'notes', 'markets', 'pomo'];
-const CARD_EL = { todo: 'wTodo', notes: 'wNotes', markets: 'wMarkets', pomo: 'wPomo' };
+// Hava durumunun görünürlüğü eski sürümlerle uyum için üst düzeydeki settings.weather'da kalır (cards.weather değil).
+const CARD_IDS = ['quick', 'todo', 'notes', 'markets', 'pomo', 'weather', 'countdown', 'habits', 'reading', 'agenda', 'github'];
+const CARD_EL = { quick: 'wQuick', todo: 'wTodo', notes: 'wNotes', markets: 'wMarkets', pomo: 'wPomo', weather: 'weather',
+  countdown: 'wCountdown', habits: 'wHabits', reading: 'wReading', agenda: 'wAgenda', github: 'wGithub' };
+const cardOn = (id) => (id === 'weather' ? !!settings.weather : !!settings.cards[id]);
 function sanitizeOrder(o) { // yalnızca bilinen kimlikler, tekrarsız; eksikler sona eklenir
   const seen = (Array.isArray(o) ? o : []).filter((id, i, a) => CARD_IDS.includes(id) && a.indexOf(id) === i);
   return seen.concat(CARD_IDS.filter((id) => !seen.includes(id)));
 }
-function saveSettings() { syncStore.set('settings', settings); applySettings(); }
+// Görünüm alanları (LAYOUT_KEYS) senkrona her zaman Varsayılan'ın KAYITLI değerleriyle gider; ekrandaki hâl açık düzenin
+// taslağıdır ve ancak Kaydet ile yazılır (layouts.js). Bölge, saatler, piyasalar gibi diğer ayarlar hemen senkronlanır.
+let baseLayout = null; // Varsayılan düzenin kayıtlı görünüm alanları (senkrondaki değerler)
+function saveSettings() {
+  syncStore.set('settings', { ...settings, ...structuredClone(baseLayout) });
+  noteLayoutDraft('layout');
+  applySettings();
+}
+function loadBaseSettings(saved) {
+  const base = mergeSettings(saved);
+  baseLayout = pickLayout(base);
+  settings = withLayout(base);
+}
 
 function applySettings() {
   const c = settings.cards;
-  $('wTodo').hidden = !c.todo; $('wNotes').hidden = !c.notes; $('wMarkets').hidden = !c.markets; $('wPomo').hidden = !c.pomo;
+  for (const id of CARD_IDS) {
+    const card = $(CARD_EL[id]);
+    const was = card.hidden;
+    card.hidden = !cardOn(id);
+    card.classList.toggle('wide', !!settings.wide[id]);
+    if (was && !card.hidden) card.dispatchEvent(new Event('cardshow')); // kart dosyaları açılınca veri çeker
+  }
   const wrap = document.querySelector('.widgets');
   // Kartlar yalnızca sıra gerçekten değiştiyse taşınır: taşımak not kutusundaki odağı ve kaydırmayı sıfırlar
-  // (başka cihazdan senkron gelen bir ayar değişikliği yazarken odağı kaçırmasın). Hava durumu yerinde kalır.
+  // (başka cihazdan senkron gelen bir ayar değişikliği yazarken odağı kaçırmasın).
   const now = [...wrap.children].map((n) => n.id).filter((id) => Object.values(CARD_EL).includes(id));
   if (now.join() !== settings.order.map((id) => CARD_EL[id]).join()) {
-    for (const id of settings.order) wrap.insertBefore($(CARD_EL[id]), $('weather'));
+    for (const id of settings.order) wrap.append($(CARD_EL[id]));
   }
-  document.querySelector('.widgets').hidden = !(c.todo || c.notes || c.markets || c.pomo || settings.weather);
+  $('widgetsWrap').hidden = !CARD_IDS.some(cardOn);
+  applyBgFx();
   $('sec').hidden = !settings.seconds;
   $('quote').hidden = !settings.quote;
   $('focus').hidden = !settings.focus;
-  $('weather').hidden = !settings.weather;
+  document.querySelector('.search-wrap').hidden = !settings.search;
   document.body.classList.toggle('no-side', !settings.sidebar);
-  document.documentElement.dataset.accent = settings.accent;
+  applyAccent(settings.accent);
   renderClocks();
   onRegionChange();
   if (typeof onMarketSettings === 'function') onMarketSettings(); // markets.js
@@ -111,7 +158,7 @@ function onRegionChange() {
 const dayKeyFmt = (tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
 function renderClocks() {
   const box = $('clocks');
-  box.hidden = !settings.clocks.length;
+  box.hidden = !settings.clocks.length || !settings.worldClocks;
   const now = new Date();
   const localDay = dayKeyFmt(undefined).format(now);
   box.replaceChildren(...settings.clocks.map((c) => {
@@ -130,10 +177,10 @@ setInterval(renderClocks, 15e3);
    Ayarlar paneli
    --------------------------------------------------------- */
 const TOGGLES = [
-  ['seconds', t('set.t.seconds')], ['quote', t('set.t.quote')], ['focus', t('set.t.focus')], ['weather', t('set.t.weather')],
-  ['sidebar', t('set.t.sidebar')],
+  ['seconds', t('set.t.seconds')], ['quote', t('set.t.quote')], ['focus', t('set.t.focus')], ['sidebar', t('set.t.sidebar')],
+  ['search', t('set.t.search')], ['worldClocks', t('set.t.worldClocks')],
 ];
-const CARD_LABELS = { todo: t('set.t.todo'), notes: t('set.t.notes'), markets: t('set.t.markets'), pomo: t('set.t.pomo') };
+const CARD_LABELS = Object.fromEntries(CARD_IDS.map((id) => [id, t('set.t.' + id)]));
 const getPath = (k) => k.split('.').reduce((o, p) => o[p], settings);
 function setPath(k, v) { const ps = k.split('.'); const last = ps.pop(); ps.reduce((o, p) => o[p], settings)[last] = v; }
 
@@ -142,6 +189,21 @@ function toggleRow(k, label) {
   cb.checked = !!getPath(k);
   cb.addEventListener('change', () => { setPath(k, cb.checked); saveSettings(); });
   return el('label', { class: 'set-toggle' }, cb, el('span', { text: label }));
+}
+// Kaydırıcı: sürüklerken anında önizler, bırakınca kaydeder (her adımda senkron yazmamak için).
+function rangeRow(k, label, min, max, unit) {
+  const val = el('small', { class: 'muted', text: settings[k] + unit });
+  const r = el('input', { type: 'range', min: String(min), max: String(max), step: '1', value: String(settings[k]), 'aria-label': label });
+  r.addEventListener('input', () => { settings[k] = +r.value; val.textContent = r.value + unit; applyBgFx(); });
+  r.addEventListener('change', () => saveSettings());
+  return el('label', { class: 'set-range' }, el('span', { text: label }), r, val);
+}
+function applyBgFx() {
+  const bg = $('bg');
+  const blur = Math.max(0, Math.min(20, +settings.bgBlur || 0)), dim = Math.max(0, Math.min(80, +settings.bgDim || 0));
+  bg.style.setProperty('--bg-blur', blur + 'px');
+  bg.style.setProperty('--bg-dim', String(dim / 100));
+  bg.classList.toggle('blurred', blur > 0);
 }
 function moveCard(i, d) {
   const o = settings.order, j = i + d;
@@ -158,15 +220,20 @@ function renderSettingsPanel() {
       b.addEventListener('click', () => moveCard(i, d));
       return b;
     };
-    return el('div', { class: 'set-toggle-row' }, toggleRow('cards.' + id, name), mv(-1, '↑', 'common.moveUpX'), mv(1, '↓', 'common.moveDownX'));
+    const wide = !!settings.wide[id];
+    const wb = el('button', { class: 'mv-btn wide-btn' + (wide ? ' on' : ''), type: 'button', title: t('cards.wide', { name }), 'aria-label': t('cards.wide', { name }), 'aria-pressed': String(wide), text: '⇔' });
+    wb.addEventListener('click', () => { if (wide) delete settings.wide[id]; else settings.wide[id] = true; saveSettings(); });
+    return el('div', { class: 'set-toggle-row' }, toggleRow(id === 'weather' ? 'weather' : 'cards.' + id, name), wb, mv(-1, '↑', 'common.moveUpX'), mv(1, '↓', 'common.moveDownX'));
   });
-  $('setToggles').replaceChildren(...TOGGLES.map(([k, label]) => toggleRow(k, label)), el('div', { class: 'set-order' }, ...cardRows));
+  $('setToggles').replaceChildren(...TOGGLES.map(([k, label]) => toggleRow(k, label)));
+  $('bgFx').replaceChildren(rangeRow('bgBlur', t('bg.blur'), 0, 20, 'px'), rangeRow('bgDim', t('bg.dim'), 0, 80, '%'));
+  $('setCards').replaceChildren(...cardRows);
   $('setAccents').replaceChildren(...Object.entries(ACCENTS).map(([name, color]) => {
     const b = el('button', { class: 'swatch' + (settings.accent === name ? ' active' : ''), title: t('accent.' + name), 'aria-label': t('accent.aria', { name: t('accent.' + name) }), 'aria-pressed': String(settings.accent === name) });
     b.style.background = color;
     b.addEventListener('click', () => { settings.accent = name; saveSettings(); });
     return b;
-  }));
+  }), accentCustom());
   $('clockList').replaceChildren(...settings.clocks.map((c, i) => {
     const del = el('button', { class: 'link-btn', title: t('common.remove'), 'aria-label': t('common.removeX', { name: c.name }), text: '✕' });
     del.addEventListener('click', () => { settings.clocks.splice(i, 1); saveSettings(); });
@@ -219,17 +286,79 @@ async function renderRegion() {
     }),
     selectRow(t('set.holidays'), 'setHol', hol, r.holidays, setR('holidays')),
     selectRow(t('set.temperature'), 'setTemp', [['C', '°C'], ['F', '°F']], r.temp, setR('temp')),
-    selectRow(t('set.wind'), 'setWind', [['kmh', 'km/h'], ['mph', 'mph'], ['ms', 'm/s']], r.wind, setR('wind')));
+    selectRow(t('set.wind'), 'setWind', [['kmh', 'km/h'], ['mph', 'mph'], ['ms', 'm/s']], r.wind, setR('wind')),
+    selectRow(t('set.engine'), 'setEngine', Object.keys(ENGINES).map((k) => [k, t('engine.' + k)]), settings.engine, (v) => { settings.engine = v; saveSettings(); }),
+    engineUrlRow());
+}
+
+// Özel arama adresi: yalnızca "Özel" seçiliyken görünür; %s aranan metnin yerine geçer.
+function engineUrlRow() {
+  const inp = el('input', { type: 'url', class: 'set-input', value: settings.engineUrl || '', placeholder: 'https://example.com/search?q=%s', spellcheck: 'false' });
+  const hint = el('small', { class: 'muted' });
+  const check = () => {
+    const ok = validEngineUrl(inp.value);
+    hint.textContent = !inp.value.trim() || ok ? t('set.engineHint') : t('set.engineBad');
+    inp.classList.toggle('bad', !!inp.value.trim() && !ok);
+    return ok;
+  };
+  inp.addEventListener('input', check);
+  inp.addEventListener('change', () => { if (check() || !inp.value.trim()) { settings.engineUrl = inp.value.trim(); saveSettings(); } });
+  check();
+  const row = el('label', { class: 'set-field set-wide' }, el('span', { text: t('set.engineUrl') }), inp, hint);
+  row.hidden = settings.engine !== 'custom';
+  return row;
+}
+
+/* ---- Sekmeler: son açılan sekme hatırlanır (cihaza özel) ---- */
+const SET_TABS = { look: 'setPaneLook', region: 'setPaneRegion', markets: 'setPaneMarkets', data: 'setPaneData' };
+let setTab = 'look';
+function setSetTab(tab, focus) {
+  setTab = SET_TABS[tab] ? tab : 'look';
+  for (const [k, id] of Object.entries(SET_TABS)) {
+    $(id).hidden = k !== setTab;
+    const b = document.querySelector(`#setTabs [data-stab="${k}"]`);
+    b.setAttribute('aria-selected', String(k === setTab));
+    b.tabIndex = k === setTab ? 0 : -1;
+    if (focus && k === setTab) b.focus();
+  }
+  $('settingsPanel').scrollTop = 0;
+  store.set('setTab', setTab);
+}
+document.querySelectorAll('#setTabs [role=tab]').forEach((b) => b.addEventListener('click', () => setSetTab(b.dataset.stab)));
+$('setTabs').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  e.preventDefault();
+  const keys = Object.keys(SET_TABS);
+  setSetTab(keys[(keys.indexOf(setTab) + (e.key === 'ArrowRight' ? 1 : keys.length - 1)) % keys.length], true);
+});
+store.get('setTab', 'look').then((tab) => setSetTab(tab));
+
+// Özel vurgu rengi: renk seçici ve hex alanı. Geçerli bir hex yazılıp Enter'a basılınca ya da alandan çıkınca uygulanır.
+function accentCustom() {
+  const custom = ACCENTS[settings.accent] ? null : normHex(settings.accent);
+  const pick = el('input', { type: 'color', class: 'swatch swatch-pick' + (custom ? ' active' : ''), value: custom || '#2f6fed', title: t('accent.custom'), 'aria-label': t('accent.custom') });
+  const hex = el('input', { type: 'text', class: 'accent-hex', value: custom || '', placeholder: '#RRGGBB', maxlength: '7', spellcheck: 'false', 'aria-label': t('accent.hex') });
+  const apply = (v) => {
+    const h = normHex(v);
+    hex.classList.toggle('bad', !!hex.value.trim() && !h);
+    if (!h || h === settings.accent) return;
+    settings.accent = h; saveSettings();
+  };
+  pick.addEventListener('input', () => { hex.value = pick.value; hex.classList.remove('bad'); applyAccent(pick.value); }); // sürüklerken önizleme
+  pick.addEventListener('change', () => apply(pick.value));
+  hex.addEventListener('input', () => { const h = normHex(hex.value); hex.classList.toggle('bad', !!hex.value.trim() && !h); if (h) { pick.value = h; applyAccent(h); } });
+  hex.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); apply(hex.value); } });
+  hex.addEventListener('change', () => { if (normHex(hex.value)) apply(hex.value); else applyAccent(settings.accent); });
+  return el('span', { class: 'accent-custom' }, pick, hex);
 }
 
 function toggleSettings(force) {
   const p = $('settingsPanel');
   p.hidden = force === undefined ? !p.hidden : !force;
-  if (!p.hidden) { $('bgPanel').hidden = true; renderSettingsPanel(); }
+  if (!p.hidden) { renderSettingsPanel(); renderBgPanel(); }
 }
 $('setOpen').addEventListener('click', () => toggleSettings());
 $('setClose').addEventListener('click', () => toggleSettings(false));
-$('setBg').addEventListener('click', () => { toggleSettings(false); toggleBgPanel(); });
 
 // Şehir ekleme: Open-Meteo şehir araması saat dilimini de verir.
 $('clockForm').addEventListener('submit', async (e) => {
@@ -248,32 +377,31 @@ $('clockForm').addEventListener('submit', async (e) => {
   } catch { $('clockState').textContent = t('set.connError'); }
 });
 
-/* ---------------------------------------------------------
-   Sade mod: yalnızca arka plan, selamlama, saat ve tarih kalır. Tercih bu cihazda localStorage "zen" anahtarında
-   tutulur; eşzamanlı okunabildiği için newtab.js sayfa çizilmeden sınıfı ekler (tam sayfa bir an görünüp kaybolmaz).
-   --------------------------------------------------------- */
-function toggleZen(force) {
-  const on = force === undefined ? !document.body.classList.contains('zen') : !!force;
-  document.body.classList.toggle('zen', on);
-  if (on) { $('settingsPanel').hidden = true; $('bgPanel').hidden = true; }
-  try { if (on) localStorage.setItem('zen', '1'); else localStorage.removeItem('zen'); } catch { /* depolama kapalı */ }
-}
-$('zenBtn').addEventListener('click', () => toggleZen(true));
-$('zenExit').addEventListener('click', () => toggleZen(false));
 
 /* ---------------------------------------------------------
    Yedek: ayarları ve verileri JSON dosyasına aktar / dosyadan içe aktar.
    Önbellekler, Finnhub anahtarı ve duvar kâğıtları dışarıda kalır.
    --------------------------------------------------------- */
-const BK_SYNC = ['settings', 'focus', 'todos', 'feeds'];
-const BK_LOCAL = ['note', 'clicks', 'loc', 'bgMode', 'newsFilter'];
+const BK_SYNC = ['settings', 'focus', 'todos', 'feeds', 'quick', 'countdowns', 'habits', 'events'];
+const BK_LOCAL = ['note', 'clicks', 'loc', 'bgMode', 'newsFilter', 'layouts', 'reading', 'icsUrl'];
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 // Her anahtarın beklenen türü: elle düzenlenmiş bir dosya yanlış türde değer yazıp bütün senkron cihazlarda
 // sayfayı her açılışta bozmasın. Türü tutmayan anahtar atlanır.
 const BK_TYPE = {
   settings: isObj, focus: isObj, todos: Array.isArray, feeds: Array.isArray,
+  quick: (v) => Array.isArray(v) && v.every((q) => isObj(q) && typeof q.url === 'string' && !/^(javascript|data):/i.test(q.url.trim())),
   note: (v) => typeof v === 'string', clicks: isObj, loc: isObj,
   bgMode: (v) => ['potd', 'own', 'off'].includes(v), newsFilter: (v) => typeof v === 'string',
+  // layouts.js; içindeki hızlı erişim adresleri de "quick" kuralıyla denetlenir
+  layouts: (v) => isLayoutState(v) && v.list.every((l) => (l.quick == null || BK_TYPE.quick(l.quick)) && (l.schedule == null || isObj(l.schedule)))
+    && (!v.draft || v.draft.quick == null || BK_TYPE.quick(v.draft.quick)),
+  // 3.3 kartları: tarih alanları YYYY-MM-DD; okuma listesi adresleri de javascript:/data: olamaz
+  countdowns: (v) => Array.isArray(v) && v.every((c) => isObj(c) && isYmd(c.date) && typeof c.title === 'string'),
+  habits: (v) => Array.isArray(v) && v.every((h) => isObj(h) && typeof h.name === 'string' && Array.isArray(h.d) && h.d.every(Number.isInteger)),
+  events: (v) => Array.isArray(v) && v.every((e) => isObj(e) && isYmd(e.date) && typeof e.title === 'string'),
+  reading: (v) => Array.isArray(v) && v.every((r) => isObj(r) && typeof r.url === 'string' && /^https?:/i.test(r.url)),
+  icsUrl: (v) => typeof v === 'string' && (!v || /^(https|webcal):/i.test(v)),
+
 };
 // Ayarların üst düzey alanlarından türü varsayılanla uyuşmayanları atar (ör. clocks: "x").
 function cleanSettings(s) {
@@ -296,11 +424,11 @@ async function exportBackup() {
   const s = structuredClone(settings);
   s.markets.finnhubKey = ''; // API anahtarı dışarı verilmez
   const sync = { settings: s }, local = {};
-  for (const k of ['focus', 'todos', 'feeds']) sync[k] = await syncStore.get(k, null);
+  for (const k of ['focus', 'todos', 'feeds', 'quick']) sync[k] = await syncStore.get(k, null);
   for (const k of BK_LOCAL) local[k] = await store.get(k, null);
   try { local.lang = getLangPref(); } catch { /* yok say */ }
   for (const o of [sync, local]) for (const k of Object.keys(o)) if (o[k] === null) delete o[k];
-  let version = '3.2.0';
+  let version = '3.3.0';
   try { version = ext.runtime.getManifest().version; } catch { /* önizleme */ }
   const out = { app: 'kotilo-newtab', format: 1, version, exportedAt: new Date().toISOString(), sync, local };
   const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })), download: `kotilo-newtab-backup-${new Date().toISOString().slice(0, 10)}.json` });
@@ -344,14 +472,23 @@ $('sideShow').addEventListener('click', () => { settings.sidebar = true; saveSet
 // Esc açık paneli kapatır (yakalama aşamasında, kenar çubuğunun "geri" kısayolundan önce).
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
-  const open = ['settingsPanel', 'bgPanel'].map($).find((p) => !p.hidden);
-  if (open) { open.hidden = true; e.stopPropagation(); }
+  if (!$('settingsPanel').hidden) { $('settingsPanel').hidden = true; e.stopPropagation(); }
 }, true);
+// Panelin dışına tıklamak ayarları kapatır. Açık pencere (dialog), sağ tık menüsü ve Ayarlar düğmesi sayılmaz; düzen düğmesi menüsünü açarken paneli kapatır (üst üste binmesin).
+// composedPath kullanılır: panel içindeki bir öğe tıklamayla yeniden çizilip DOM'dan çıksa bile içeride sayılsın.
+document.addEventListener('pointerdown', (e) => {
+  const p = $('settingsPanel');
+  if (p.hidden || e.button !== 0 || document.querySelector('dialog[open]')) return;
+  const path = e.composedPath();
+  if ([p, $('setOpen'), $('ctx')].some((x) => path.includes(x))) return;
+  p.hidden = true;
+});
 
 (async function initSettings() {
-  settings = mergeSettings(await syncStore.get('settings', null));
+  const [saved] = await Promise.all([syncStore.get('settings', null), layoutsReady]);
+  loadBaseSettings(saved);
   applySettings();
   if (isExt) ext.storage.onChanged.addListener((ch, area) => {
-    if (area === 'sync' && ch.settings) { settings = mergeSettings(ch.settings.newValue); applySettings(); }
+    if (area === 'sync' && ch.settings) { loadBaseSettings(ch.settings.newValue); applySettings(); }
   });
 })();

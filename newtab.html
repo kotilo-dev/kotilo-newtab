@@ -13,11 +13,13 @@
   <aside class="side" id="side" aria-label="Bookmarks" data-i18n-aria="tab.bm">
     <div class="side-top">
       <div class="side-tabs" id="sideTabs" role="tablist" aria-label="Sidebar" data-i18n-aria="side.tablist">
-        <!-- Dört sekme adı yan yana sığmadığı için simge; ad, ipucu (title) ve ekran okuyucu metni olarak duruyor -->
+        <!-- Beş sekme adı yan yana sığmadığı için simge; ad, ipucu (title) ve ekran okuyucu metni olarak duruyor -->
         <button class="side-tab" role="tab" data-tab="bm" aria-controls="paneBm" title="Bookmarks" data-i18n-title="tab.bm">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg><span class="sr" data-i18n="tab.bm">Bookmarks</span></button>
         <button class="side-tab" role="tab" data-tab="closed" aria-controls="paneClosed" title="Recently closed" data-i18n-title="tab.closed">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="sr" data-i18n="tab.closed">Recently closed</span></button>
+        <button class="side-tab" role="tab" data-tab="sess" aria-controls="paneSess" title="Saved sessions" data-i18n-title="sess.title">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="13" height="12" rx="2"/><path d="M8 8V6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3"/></svg><span class="sr" data-i18n="sess.title">Saved sessions</span></button>
         <button class="side-tab" role="tab" data-tab="top" aria-controls="paneTop" title="Top sites" data-i18n-title="tab.top">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span class="sr" data-i18n="tab.top">Top sites</span></button>
         <button class="side-tab" role="tab" data-tab="news" aria-controls="paneNews" title="News (RSS)" data-i18n-title="tab.newsTitle">
@@ -67,17 +69,17 @@
 
     <!-- Son kapatılan sekmeler ve en çok ziyaret edilen siteler -->
     <div class="side-pane" id="paneClosed" role="tabpanel" hidden>
-      <!-- Kayıtlı oturumlar (tab sessions) -->
-      <section id="sessSec" hidden>
-        <div class="sess-head">
-          <h2 class="side-title" data-i18n="sess.title">Saved sessions</h2>
-          <button class="btn sess-save" id="sessSave" data-i18n="sess.save">Save open tabs</button>
-        </div>
-        <div class="side-empty" id="sessMsg" role="status"></div>
-        <div class="side-list" id="sessList"></div>
-      </section>
       <h2 class="side-title" data-i18n="tab.closed">Recently closed</h2>
       <div class="side-list" id="closedList"></div>
+    </div>
+    <!-- Kayıtlı oturumlar: "Kotilo sessions" yer imi klasörü (widgets.js) -->
+    <div class="side-pane" id="paneSess" role="tabpanel" hidden>
+      <div class="sess-head">
+        <h2 class="side-title" data-i18n="sess.title">Saved sessions</h2>
+        <button class="btn sess-save" id="sessSave" data-i18n="sess.save">Save open tabs</button>
+      </div>
+      <div class="side-empty" id="sessMsg" role="status"></div>
+      <div class="side-list" id="sessList"></div>
     </div>
     <div class="side-pane" id="paneTop" role="tabpanel" hidden>
       <h2 class="side-title" data-i18n="side.mostVisited">Most visited</h2>
@@ -97,18 +99,24 @@
     </div>
 
     <div class="side-foot">
-      <button class="side-settings" id="setOpen" data-i18n="side.settings">⚙ Settings</button>
-      <button class="side-settings" id="zenBtn" data-i18n="zen.btn">◐ Zen</button>
       <div class="side-keys">
         <span><kbd>/</kbd> <span data-i18n="keys.search">search</span></span>
         <span><kbd>⌫</kbd> <span data-i18n="keys.back">back</span></span>
         <span><kbd>↑</kbd><kbd>↓</kbd> <span data-i18n="keys.navigate">navigate</span></span>
-        <span><kbd>Alt+Z</kbd> <span data-i18n="keys.zen">zen</span></span>
         <span data-i18n="keys.edit">Right-click to edit · drag to move</span>
       </div>
     </div>
   </aside>
-  <button class="side-show glass" id="sideShow" title="Show sidebar" data-i18n-title="side.show" data-i18n="side.showBtn">☰ Sidebar</button>
+  <!-- Sağ üst köşe: kenar çubuğunun sekme satırıyla aynı hizada -->
+  <div class="corner-btns">
+    <button class="corner-btn glass" id="layBtn" aria-haspopup="menu">▦ Default</button>
+    <button class="corner-btn glass" id="setOpen" data-i18n="side.settings">⚙ Settings</button>
+  </div>
+  <div class="side-show-bar">
+    <button class="side-show glass" id="sideShow" title="Show sidebar" data-i18n-title="side.show" data-i18n="side.showBtn">☰ Sidebar</button>
+    <button class="side-show glass bm-pop-btn" id="bmPopBtn" title="Bookmarks menu" aria-label="Bookmarks menu" data-i18n-title="bmpop.btn" data-i18n-aria="bmpop.btn" aria-haspopup="menu" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg></button>
+  </div>
 
   <main class="main">
     <section class="hero">
@@ -157,7 +165,17 @@
       </div>
     </section>
 
-    <section class="widgets">
+    <!-- Kart şeridi: tek satır; sığmayan kartlar oklarla ya da kaydırarak görülür (widgets.js) -->
+    <div class="widgets-wrap" id="widgetsWrap">
+    <button class="wnav wnav-prev glass" id="cardsPrev" type="button" aria-label="Previous cards" data-i18n-aria="cards.prev" data-i18n-title="cards.prev" title="Previous cards">‹</button>
+    <button class="wnav wnav-next glass" id="cardsNext" type="button" aria-label="Next cards" data-i18n-aria="cards.next" data-i18n-title="cards.next" title="Next cards">›</button>
+    <section class="widgets" id="cards">
+      <article class="widget glass quick" id="wQuick" aria-label="Quick launch" data-i18n-aria="quick.title">
+        <header><h3 data-i18n="quick.title">Quick launch</h3><small class="muted" id="quickState" role="status"></small></header>
+        <div class="quick-grid" id="quickGrid"></div>
+        <small class="muted quick-hint" id="quickHint" data-i18n="quick.hint">Add the sites you open most. Right-click a tile to edit it, drag to reorder.</small>
+      </article>
+
       <article class="widget glass" id="wTodo">
         <header><h3 data-i18n="todo.title">To-do</h3><button class="link-btn" id="todoClear" data-i18n="todo.clear" hidden>Clear completed</button></header>
         <ul class="todos" id="todos"></ul>
@@ -194,7 +212,15 @@
       </article>
 
       <article class="widget glass pomo" id="wPomo" aria-label="Pomodoro timer" data-i18n-aria="pomo.label">
-        <header><h3 data-i18n="pomo.title">Pomodoro</h3><span class="pomo-dots" id="pomoDots"></span></header>
+        <header>
+          <h3 data-i18n="pomo.title">Pomodoro</h3>
+          <span class="tabs pomo-tabs" role="tablist" aria-label="Pomodoro" data-i18n-aria="pomo.title">
+            <button class="tab" role="tab" id="pomoTabTimer" aria-controls="pomoTimer" data-i18n="pomo.tab.timer">Timer</button>
+            <button class="tab" role="tab" id="pomoTabStats" aria-controls="pomoStats" data-i18n="pomo.tab.stats">Stats</button>
+          </span>
+        </header>
+        <!-- Sayaç sekmesi -->
+        <div class="pomo-pane" id="pomoTimer" role="tabpanel">
         <div class="seg pomo-modes" id="pomoModes" role="group" aria-label="Timer mode" data-i18n-aria="pomo.modes">
           <button data-mode="focus" data-i18n="pomo.focus">Focus</button>
           <button data-mode="short" data-i18n="pomo.short">Short</button>
@@ -203,10 +229,18 @@
         <div class="pomo-time" id="pomoTime" aria-live="off">25:00</div>
         <div class="pomo-track"><div class="pomo-bar" id="pomoBar"></div></div>
         <div class="pomo-msg" id="pomoMsg" data-i18n="pomo.mode.focus">Focus</div>
+        <span class="pomo-dots" id="pomoDots"></span>
         <div class="pomo-actions">
           <button class="btn btn-primary" id="pomoStart" data-i18n="pomo.start">Start</button>
           <button class="btn" id="pomoReset" title="Reset" aria-label="Reset timer" data-i18n-title="pomo.reset" data-i18n-aria="pomo.resetAria">↺</button>
           <button class="btn" id="pomoSkip" title="Skip to next" aria-label="Skip to next session" data-i18n-title="pomo.skip" data-i18n-aria="pomo.skipAria">⏭</button>
+        </div>
+        </div>
+        <!-- İstatistik sekmesi: biten odak oturumları (pomo.log) -->
+        <div class="pomo-pane" id="pomoStats" role="tabpanel" hidden>
+          <div class="ps-today"><b id="psToday">0</b><small class="muted" id="psTodayLbl"></small><small class="muted ps-streak" id="psStreak"></small></div>
+          <div class="ps-chart" id="psChart" role="img"></div>
+          <small class="muted" id="psWeek"></small>
         </div>
       </article>
 
@@ -235,35 +269,117 @@
         <div class="w-hours" id="wHours" role="tabpanel"></div>
         <div class="w-days" id="wDays" role="tabpanel" hidden></div>
       </article>
+
+      <!-- 3.3 kartları: içerikleri kendi dosyalarında çizilir (countdown.js, habits.js, reading.js, agenda.js, github.js; pomodoro istatistiği pomodoro.js içinde) -->
+      <article class="widget glass" id="wCountdown" aria-label="Countdown" data-i18n-aria="cd.title" hidden>
+        <header><h3 data-i18n="cd.title">Countdown</h3><button class="link-btn" id="cdAdd" type="button" data-i18n="common.addPlus">+ Add</button></header>
+        <div class="card-list" id="cdList"></div>
+      </article>
+
+      <article class="widget glass" id="wHabits" aria-label="Habits" data-i18n-aria="hab.title" hidden>
+        <header><h3 data-i18n="hab.title">Habits</h3><button class="link-btn" id="habAdd" type="button" data-i18n="common.addPlus">+ Add</button></header>
+        <div class="card-list" id="habList"></div>
+      </article>
+
+      <article class="widget glass" id="wReading" aria-label="Reading list" data-i18n-aria="read.title" hidden>
+        <header><h3 data-i18n="read.title">Reading list</h3><small class="muted" id="readCount"></small></header>
+        <div class="card-list" id="readList"></div>
+        <form id="readForm"><input id="readInput" placeholder="+ Paste a link, press Enter" data-i18n-placeholder="read.placeholder" autocomplete="off" spellcheck="false"></form>
+      </article>
+
+      <article class="widget glass" id="wAgenda" aria-label="Agenda" data-i18n-aria="ag.title" hidden>
+        <header><h3 data-i18n="ag.title">Agenda</h3>
+          <span class="card-acts">
+            <button class="link-btn" id="agAdd" type="button" data-i18n="common.addPlus">+ Add</button>
+            <button class="icon-btn" id="agCfg" type="button" title="Calendar address (ICS)" aria-label="Calendar address (ICS)" data-i18n-title="ag.cfg" data-i18n-aria="ag.cfg">⚙</button>
+          </span>
+        </header>
+        <form class="card-form" id="agForm" hidden>
+          <small class="muted" data-i18n="ag.icsHelp">Paste a calendar's secret iCal address (Google Calendar: Settings → your calendar → "Secret address in iCal format"). The browser asks once for permission to read that site.</small>
+          <input id="agIcs" type="url" placeholder="https://calendar.google.com/…/basic.ics" autocomplete="off" spellcheck="false">
+          <span class="card-form-acts"><button class="link-btn" id="agIcsDel" type="button" data-i18n="ag.icsRemove">Remove</button><button class="btn btn-primary" type="submit" data-i18n="common.save">Save</button></span>
+        </form>
+        <small class="muted" id="agState" role="status"></small>
+        <div class="card-list" id="agList"></div>
+      </article>
+
+      <article class="widget glass" id="wGithub" aria-label="GitHub" hidden>
+        <header><h3>GitHub</h3>
+          <span class="card-acts">
+            <a class="link-btn gh-bell" id="ghBell" href="https://github.com/notifications" hidden></a>
+            <button class="icon-btn" id="ghMenu" type="button" title="GitHub settings" aria-label="GitHub settings" data-i18n-title="gh.menu" data-i18n-aria="gh.menu" hidden>⋯</button>
+          </span>
+        </header>
+        <form class="card-form" id="ghForm" hidden>
+          <small class="muted" data-i18n="gh.help">Create a personal access token on GitHub (Settings → Developer settings → Tokens). Read access to pull requests is enough; add "notifications" to see the unread count. The token stays on this device.</small>
+          <input id="ghToken" type="password" placeholder="ghp_… / github_pat_…" autocomplete="off" spellcheck="false">
+          <span class="card-form-acts"><a class="link-btn" href="https://github.com/settings/tokens" target="_blank" rel="noopener" data-i18n="gh.create">Create a token</a><button class="btn btn-primary" type="submit" data-i18n="gh.connect">Connect</button></span>
+        </form>
+        <small class="muted" id="ghState" role="status"></small>
+        <div class="card-list" id="ghList"></div>
+      </article>
     </section>
+    <div class="wdots" id="cardsDots" role="group" aria-label="Card pages" data-i18n-aria="cards.pages"></div>
+    </div>
 
-    <footer class="credit" id="credit"></footer>
-    <button class="zen-exit" id="zenExit" data-i18n="zen.exit">Exit zen · Alt+Z</button>
+    <footer class="credit">
+      <span class="credit-info" id="credit"></span>
+    </footer>
   </main>
-
-  <!-- Arka plan ayarı: kendi duvar kâğıtlarım / kapalı -->
-  <section class="bg-panel" id="bgPanel" aria-label="Background settings" data-i18n-aria="bg.settings" hidden>
-    <header><h3 data-i18n="bg.title">Background</h3><button class="panel-close" id="bgClose" aria-label="Close" data-i18n-aria="common.close">✕</button></header>
-    <div class="seg" role="group" aria-label="Background source" data-i18n-aria="bg.source">
-      <button data-mode="potd" data-i18n="bg.potd">Picture of the day</button>
-      <button data-mode="own" data-i18n="bg.own">My wallpapers</button>
-      <button data-mode="off" data-i18n="bg.off">Off</button>
-    </div>
-    <small class="muted potd-note" id="potdNote" data-i18n="bg.potdNote" hidden>A new photo from Wikimedia Commons every day.</small>
-    <div id="ownBox" hidden>
-      <div class="wp-grid" id="wpGrid"></div>
-      <label class="wp-add"><span data-i18n="bg.add">+ Add photos or videos</span><input type="file" id="wpFile" accept="image/*,video/mp4,video/webm" multiple hidden></label>
-      <small class="muted" id="wpState"></small>
-    </div>
-  </section>
 
   <!-- Ayarlar paneli -->
   <section class="bg-panel set-panel" id="settingsPanel" aria-label="Settings" data-i18n-aria="set.title" hidden>
     <header><h3 data-i18n="set.title">Settings</h3><button class="panel-close" id="setClose" aria-label="Close" data-i18n-aria="common.close">✕</button></header>
+    <!-- Sekmeler: Görünüm, Bölge, Piyasalar, Yedek (settings.js, setSetTab) -->
+    <div class="set-tabs" id="setTabs" role="tablist" aria-label="Settings" data-i18n-aria="set.title">
+      <button role="tab" data-stab="look" aria-controls="setPaneLook" data-i18n="set.tab.look">Appearance</button>
+      <button role="tab" data-stab="region" aria-controls="setPaneRegion" data-i18n="set.tab.region">Region</button>
+      <button role="tab" data-stab="markets" aria-controls="setPaneMarkets" data-i18n="mkt.title">Markets</button>
+      <button role="tab" data-stab="data" aria-controls="setPaneData" data-i18n="set.backup">Backup</button>
+    </div>
+
+    <!-- Görünüm ve düzenler tek sekmede (layouts.js). Değişiklikler hemen görünür; Kaydet ya da Farklı kaydet ile düzene yazılır. -->
+    <div class="set-pane" id="setPaneLook" role="tabpanel">
+    <div class="lay-bar">
+      <label class="set-field lay-pick"><span data-i18n="lay.label">Layout</span><select id="laySel"></select></label>
+      <button class="icon-btn" id="layRen" type="button" title="Rename layout" aria-label="Rename layout" data-i18n-title="lay.rename" data-i18n-aria="lay.rename">✎</button>
+      <button class="icon-btn lay-del" id="layDel" type="button" title="Delete layout" aria-label="Delete layout" data-i18n-title="lay.delete" data-i18n-aria="lay.delete">✕</button>
+      <button class="btn" id="laySaveAs2" type="button" data-i18n="lay.saveAs">Save as…</button>
+    </div>
+    <div class="lay-sched" id="laySched" hidden></div>
+    <small class="muted lay-note" data-i18n="lay.note">A layout remembers the cards and their order, what is shown, the accent colour, the background and its own quick launch sites.</small>
     <h4 class="set-title" data-i18n="set.show">Show</h4>
     <div class="set-toggles" id="setToggles"></div>
+    <h4 class="set-title" data-i18n="set.cards">Cards</h4>
+    <div class="set-order" id="setCards"></div>
     <h4 class="set-title" data-i18n="set.accent">Accent colour</h4>
     <div class="set-accents" id="setAccents"></div>
+    <h4 class="set-title" data-i18n="bg.title">Background</h4>
+    <div id="bgBox" aria-label="Background settings" data-i18n-aria="bg.settings">
+      <div class="seg" role="group" aria-label="Background source" data-i18n-aria="bg.source">
+        <button data-mode="potd" data-i18n="bg.potd">Picture of the day</button>
+        <button data-mode="own" data-i18n="bg.own">My wallpapers</button>
+        <button data-mode="off" data-i18n="bg.off">Off</button>
+      </div>
+      <small class="muted potd-note" id="potdNote" data-i18n="bg.potdNote" hidden>A new photo from Wikimedia Commons every day.</small>
+      <div id="bgFx"></div>
+      <div id="ownBox" hidden>
+        <div class="wp-grid" id="wpGrid"></div>
+        <label class="wp-add"><span data-i18n="bg.add">+ Add photos or videos</span><input type="file" id="wpFile" accept="image/*,video/mp4,video/webm" multiple hidden></label>
+        <small class="muted" id="wpState"></small>
+      </div>
+    </div>
+    <small class="muted lay-local" data-i18n="lay.local">Default syncs with your browser account. Other layouts stay on this device and are included in the backup.</small>
+    <!-- Kaydedilmemiş değişiklik varsa altta yapışkan çubuk -->
+    <div class="lay-dirty" id="layDirty" hidden>
+      <span data-i18n="lay.unsaved">Unsaved changes</span>
+      <button class="link-btn" id="layRevert" type="button" data-i18n="lay.revert">Revert</button>
+      <button class="btn" id="laySaveAs" type="button" data-i18n="lay.saveAs">Save as…</button>
+      <button class="btn btn-primary" id="laySave" type="button" data-i18n="common.save">Save</button>
+    </div>
+    </div>
+
+    <div class="set-pane" id="setPaneRegion" role="tabpanel" hidden>
     <h4 class="set-title" data-i18n="set.region">Region and units</h4>
     <div class="set-region" id="setRegion"></div>
     <h4 class="set-title" data-i18n="set.clocks">World clocks</h4>
@@ -273,7 +389,9 @@
       <button type="submit" class="btn" data-i18n="common.add">Add</button>
     </form>
     <small class="muted" id="clockState"></small>
-    <h4 class="set-title" data-i18n="mkt.title">Markets</h4>
+    </div>
+
+    <div class="set-pane" id="setPaneMarkets" role="tabpanel" hidden>
     <div class="seg" id="mwTabs" role="group" aria-label="Markets settings" data-i18n-aria="set.mktSettings">
       <button data-mw="fx" data-i18n="mkt.fx">FX</button>
       <button data-mw="metals" data-i18n="mkt.metals">Metals</button>
@@ -289,8 +407,10 @@
     </form>
     <ul class="mw-suggest" id="mwSuggest" role="listbox" hidden></ul>
     <small class="muted" id="mwState"></small>
+    </div>
+
     <!-- Yedek (settings.js, Backup) -->
-    <h4 class="set-title" data-i18n="set.backup">Backup</h4>
+    <div class="set-pane" id="setPaneData" role="tabpanel" hidden>
     <div class="set-backup">
       <button class="btn" id="bkExport" data-i18n="set.export">Export…</button>
       <button class="btn" id="bkImport" data-i18n="set.import">Import…</button>
@@ -298,8 +418,8 @@
     </div>
     <small class="muted" id="bkState" role="status"></small>
     <small class="muted" data-i18n="set.backupNote">Wallpapers are not included in the backup.</small>
-    <button class="btn set-bg" id="setBg" data-i18n="set.bgBtn">🖼 Background…</button>
     <small class="muted" data-i18n="set.syncNote">Settings sync with your browser account.</small>
+    </div>
   </section>
 
   <div class="ctx" id="ctx" role="menu" hidden></div>
@@ -310,10 +430,18 @@
   <script src="newtab.js"></script>
   <script src="widgets.js"></script>
   <script src="manage.js"></script>
+  <script src="layouts.js"></script>
+  <script src="quick.js"></script>
   <script src="settings.js"></script>
   <script src="markets.js"></script>
   <script src="calendar.js"></script>
   <script src="news.js"></script>
   <script src="pomodoro.js"></script>
+  <script src="countdown.js"></script>
+  <script src="habits.js"></script>
+  <script src="reading.js"></script>
+  <script src="agenda.js"></script>
+  <script src="github.js"></script>
+  <script src="palette.js"></script>
 </body>
 </html>

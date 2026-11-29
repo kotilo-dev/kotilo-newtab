@@ -13,7 +13,8 @@ const canManage = isExt && !!ext.bookmarks;
 function openDialog({ title, message, fields = [], okText = t('common.save'), danger = false }) {
   return new Promise((resolve) => {
     const dlg = $('dlg');
-    const inputs = fields.map((f) => el('input', { id: 'dlg-' + f.key, value: f.value || '', placeholder: f.placeholder || '', autocomplete: 'off', spellcheck: 'false' }));
+    // type: text (varsayılan), date, time, url, password. required: boşken kaydetmeye izin verme.
+    const inputs = fields.map((f) => el('input', { id: 'dlg-' + f.key, type: f.type || 'text', value: f.value || '', placeholder: f.placeholder || '', autocomplete: 'off', spellcheck: 'false', required: f.required ? '' : null }));
     const ok = el('button', { type: 'submit', class: 'btn ' + (danger ? 'btn-danger' : 'btn-primary'), text: okText });
     const cancel = el('button', { type: 'button', class: 'btn', text: t('common.cancel') });
     const form = el('form', { class: 'dlg-box', method: 'dialog' },
@@ -31,7 +32,7 @@ function openDialog({ title, message, fields = [], okText = t('common.save'), da
     dlg.addEventListener('cancel', () => resolve(null), { once: true }); // Esc
     dlg.showModal();
     (inputs[0] || ok).focus();
-    if (inputs[0]) inputs[0].select();
+    if (inputs[0] && (inputs[0].type === 'text' || inputs[0].type === 'url')) inputs[0].select();
   });
 }
 

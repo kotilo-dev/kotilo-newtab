@@ -135,7 +135,7 @@ function row({ name, sub, value, pct, href, tip, err }) {
 const muted = (text, ...extra) => el('div', { class: 'muted mkt-empty' }, text, ...extra);
 function settingsLink(tab, text = t('common.settings')) {
   const b = el('button', { class: 'link-btn', text });
-  b.addEventListener('click', () => { toggleSettings(true); setMwTab(tab); $('mwTabs').scrollIntoView({ block: 'center' }); });
+  b.addEventListener('click', () => { toggleSettings(true); setSetTab('markets'); setMwTab(tab); });
   return b;
 }
 function ratesFooter() {

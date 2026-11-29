@@ -8,8 +8,8 @@ const $ = (id) => document.getElementById(id);
 const ext = (typeof browser !== 'undefined' && browser.runtime) ? browser : (typeof chrome !== 'undefined' ? chrome : undefined);
 const isExt = !!(ext && ext.runtime && ext.runtime.id);
 const isFirefox = typeof browser !== 'undefined' && /Firefox\//.test(navigator.userAgent);
-// Sade mod (settings.js toggleZen) ilk çizimden önce uygulanır.
-try { if (localStorage.getItem('zen') === '1') document.body.classList.add('zen'); } catch { /* depolama kapalı */ }
+// Sade mod 3.3'te kaldırıldı (yerini düzenler aldı); eski tercih silinir.
+try { localStorage.removeItem('zen'); } catch { /* depolama kapalı */ }
 
 function el(tag, attrs = {}, ...children) {
   const n = document.createElement(tag);
@@ -325,9 +325,150 @@ async function loadBookmarks() {
   byId = new Map();
   nodeById = new Map();
   indexFolders(bar);
+  barNodes = bar;
+  closeBmPop(); // açık menü eski ağacı gösteriyor olabilir
   renderSidebar();
   renderFrequent();
 }
+
+/* ---------------------------------------------------------
+   Kenar çubuğu gizliyken yer imi menüsü: "☰ Kenar çubuğu" düğmesinin yanındaki düğme,
+   yer imi çubuğunu iç içe açılan bir menü olarak gösterir. Klasörün üzerine gelince ya da
+   tıklayınca alt menü yanında açılır. Klavye: ↑↓ gezin, → / Enter klasörü aç, ← / Esc geri,
+   harf tuşu o harfle başlayan öğeye gider. Bağlantılar gerçek <a> olduğu için orta tık,
+   Ctrl+tık ve tarayıcının sağ tık menüsü olduğu gibi çalışır.
+   --------------------------------------------------------- */
+let barNodes = [];  // yer imi çubuğunun kendi sırasıyla öğeleri
+let popLevels = []; // açık menü panelleri; 0 = kök
+let popTimer;
+const popNode = new WeakMap(); // menü satırı → yer imi düğümü
+const bmPopBtn = $('bmPopBtn');
+
+function closePopFrom(depth) {
+  popLevels.splice(depth).forEach((p) => p.remove());
+  const parent = popLevels[depth - 1];
+  const row = parent && parent.querySelector('.bm-pop-item.open');
+  if (row) { row.classList.remove('open'); row.setAttribute('aria-expanded', 'false'); }
+}
+function closeBmPop(focusBtn) {
+  clearTimeout(popTimer);
+  if (!popLevels.length) return;
+  closePopFrom(0);
+  bmPopBtn.setAttribute('aria-expanded', 'false');
+  if (focusBtn) bmPopBtn.focus();
+}
+
+function popRow(n, depth) {
+  let row;
+  if (n.url) {
+    row = el('a', { class: 'bm-pop-item', role: 'menuitem', tabindex: '-1', href: n.url, title: (n.title ? n.title + '\n' : '') + n.url },
+      favImg(n.url), el('span', { class: 'name', text: n.title || hostOf(n.url) }));
+    row.addEventListener('click', (e) => { trackClick(n.url); if (!e.ctrlKey && !e.metaKey && !e.shiftKey) closeBmPop(); });
+    row.addEventListener('auxclick', (e) => { if (e.button === 1) trackClick(n.url); });
+  } else {
+    const name = n.title || t('bm.untitledFolder');
+    row = el('button', { class: 'bm-pop-item', role: 'menuitem', tabindex: '-1', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: name },
+      svg(FOLDER), el('span', { class: 'name', text: name }), svg(CHEVRON));
+    row.addEventListener('click', () => { clearTimeout(popTimer); openPopFolder(row, n, depth + 1, false); });
+  }
+  // Üzerine gelince kısa gecikmeyle klasörü aç ya da açık alt menüyü kapat; çapraz geçişte menü titremesin.
+  row.addEventListener('mouseenter', () => {
+    row.focus({ preventScroll: true });
+    clearTimeout(popTimer);
+    popTimer = setTimeout(() => (n.url ? closePopFrom(depth + 1) : openPopFolder(row, n, depth + 1, false)), 160);
+  });
+  popNode.set(row, n);
+  return row;
+}
+
+function buildPopPanel(nodes, depth) {
+  const p = el('div', { class: 'ctx bm-pop', role: 'menu' });
+  const folders = nodes.filter((c) => !c.url);
+  const links = nodes.filter((c) => c.url);
+  // Sıra kenar çubuğuyla aynı: önce klasörler, sonra bağlantılar.
+  const rows = [...folders.map((c) => popRow(c, depth)), ...links.map((c) => popRow(c, depth))];
+  if (folders.length && links.length) rows.splice(folders.length, 0, el('div', { class: 'ctx-sep' }));
+  if (!rows.length) rows.push(el('div', { class: 'bm-pop-empty', text: t('bmpop.empty') }));
+  p.replaceChildren(...rows);
+  p.addEventListener('keydown', (e) => popKey(e, p, depth));
+  p.addEventListener('scroll', () => closePopFrom(depth + 1));
+  document.body.append(p);
+  popLevels[depth] = p;
+  return p;
+}
+
+function placePop(p, x, y, flipX) {
+  const r = p.getBoundingClientRect();
+  // Sağa sığmazsa üst menünün soluna aç; aşağı taşarsa yukarı kaydır.
+  const left = x + r.width > innerWidth - 8 ? Math.max(8, flipX - r.width) : x;
+  p.style.left = left + 'px';
+  p.style.top = Math.max(8, Math.min(y, innerHeight - r.height - 8)) + 'px';
+}
+
+function openPopFolder(row, n, depth, focusFirst) {
+  const first = () => { const f = popLevels[depth] && popLevels[depth].querySelector('.bm-pop-item'); if (f) f.focus(); };
+  if (popLevels[depth] && popLevels[depth].dataset.for === n.id) { if (focusFirst) first(); return; }
+  closePopFrom(depth);
+  row.classList.add('open'); row.setAttribute('aria-expanded', 'true');
+  const p = buildPopPanel(stripSeparators(n.children || []), depth);
+  p.dataset.for = n.id;
+  const rr = row.getBoundingClientRect();
+  const pr = popLevels[depth - 1].getBoundingClientRect();
+  placePop(p, pr.right + 2, rr.top - 5, pr.left - 2);
+  if (focusFirst) first();
+}
+
+function popKey(e, p, depth) {
+  e.stopPropagation(); // sayfanın genel kısayolları (harfle aramaya yazma, Backspace ile geri) devreye girmesin
+  const rows = [...p.querySelectorAll('.bm-pop-item')];
+  const cur = rows.indexOf(document.activeElement);
+  const row = rows[cur];
+  const node = row && !row.href ? popNode.get(row) : null;
+  const back = () => {
+    if (!depth) { closeBmPop(true); return; }
+    const parentRow = popLevels[depth - 1].querySelector('.bm-pop-item.open');
+    closePopFrom(depth);
+    if (parentRow) parentRow.focus();
+  };
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const step = e.key === 'ArrowDown' ? 1 : -1;
+    const next = cur < 0 ? (step > 0 ? 0 : rows.length - 1) : (cur + step + rows.length) % rows.length;
+    if (rows.length) rows[next].focus();
+  } else if (e.key === 'Home' || e.key === 'End') {
+    e.preventDefault(); if (rows.length) rows[e.key === 'Home' ? 0 : rows.length - 1].focus();
+  } else if ((e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') && node) {
+    e.preventDefault(); clearTimeout(popTimer); openPopFolder(row, node, depth + 1, true);
+  } else if (e.key === 'ArrowLeft' || e.key === 'Escape') {
+    e.preventDefault(); back();
+  } else if (e.key === 'Tab') {
+    closeBmPop();
+  } else if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && /\S/.test(e.key)) {
+    // Harf tuşu: o harfle başlayan bir sonraki öğeye git.
+    const k = norm(e.key);
+    const order = [...rows.slice(cur + 1), ...rows.slice(0, cur + 1)];
+    const hit = order.find((r) => norm(r.querySelector('.name').textContent).startsWith(k));
+    if (hit) hit.focus();
+  }
+}
+
+
+bmPopBtn.addEventListener('click', (e) => {
+  if (popLevels.length) { closeBmPop(); return; }
+  const p = buildPopPanel(barNodes, 0);
+  const r = bmPopBtn.getBoundingClientRect();
+  placePop(p, r.left, r.bottom + 6, r.left);
+  bmPopBtn.setAttribute('aria-expanded', 'true');
+  if (e.detail === 0) { const f = p.querySelector('.bm-pop-item'); if (f) f.focus(); } // klavyeyle açıldıysa
+});
+bmPopBtn.addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowDown' || !popLevels.length) return;
+  e.preventDefault(); e.stopPropagation();
+  const f = popLevels[0].querySelector('.bm-pop-item'); if (f) f.focus();
+});
+document.addEventListener('mousedown', (e) => { if (!e.target.closest('.bm-pop') && !e.target.closest('#bmPopBtn')) closeBmPop(); });
+window.addEventListener('blur', () => closeBmPop());
+window.addEventListener('resize', () => closeBmPop());
 
 /* =========================================================
    Arama
@@ -404,6 +545,7 @@ function resultRow(l, i, terms) {
 function renderResults() {
   const raw = q.value.trim();
   if (!raw) { resultsEl.hidden = true; return; }
+  if (raw.startsWith('>') && typeof renderPalette === 'function') { renderPalette(raw.slice(1)); return; } // komut paleti (palette.js)
   const terms = norm(raw).split(/\s+/).filter(Boolean);
   const rank = (list, max) => list.map((l) => [l, score(l, terms)]).filter((x) => x[1] > 0)
     .sort((a, b) => b[1] - a[1]).slice(0, max).map((x) => x[0]);
@@ -430,10 +572,22 @@ function webRow(raw, i) {
   li.addEventListener('mousemove', () => setActive(i));
   return li;
 }
-// Kullanıcının tarayıcıda seçtiği arama motoruyla arar (search izni; uyarı göstermez).
+// Arama motorları (Ayarlar → Bölge). 'browser': tarayıcının seçtiği motor (search izni; uyarı göstermez).
 // Firefox kullanıcı hareketi istediği için tuş/tıklama işleyicisinin içinde, beklemeden çağrılır.
 // Önizlemede (eklenti API'si yok) Google'a düşer.
+const ENGINES = {
+  browser: null,
+  google: 'https://www.google.com/search?q=%s',
+  duckduckgo: 'https://duckduckgo.com/?q=%s',
+  bing: 'https://www.bing.com/search?q=%s',
+  ecosia: 'https://www.ecosia.org/search?q=%s',
+  custom: null,
+};
+const validEngineUrl = (u) => /^https?:\/\/\S+$/i.test(String(u || '').trim()) && String(u).includes('%s');
 function webSearch(text, newTab) {
+  const s = typeof settings !== 'undefined' ? settings : {};
+  const tpl = s.engine === 'custom' ? (validEngineUrl(s.engineUrl) ? s.engineUrl.trim() : null) : ENGINES[s.engine];
+  if (tpl) { openUrl(tpl.replace(/%s/g, encodeURIComponent(text)), newTab); return; }
   const fallback = () => openUrl('https://www.google.com/search?q=' + encodeURIComponent(text), newTab);
   if (!(ext && ext.search && ext.search.query)) { fallback(); return; }
   try {
@@ -462,6 +616,8 @@ q.addEventListener('keydown', (e) => {
     const newTab = e.ctrlKey || e.metaKey;
     const r = results[active];
     if (!q.value.trim()) return;
+    if (r && r.kind === 'cmd') { runPalette(r.cmd); return; }
+    if (q.value.trim().startsWith('>')) return; // eşleşen komut yoksa web'de arama
     if (!r || r.kind === 'web') webSearch(q.value.trim(), newTab);
     else if (r.kind === 'tab' && !newTab) switchToTab(r);
     else { trackClick(r.url); openUrl(r.url, newTab); }
@@ -471,11 +627,6 @@ q.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !
 q.addEventListener('focus', async () => { await refreshTabs(); if (q.value.trim()) renderResults(); });
 
 document.addEventListener('keydown', (e) => {
-  // Sade mod: Alt+Z her yerde çalışır; Esc açık pencere yoksa sade moddan çıkar.
-  // AltGr (Windows'ta Alt+Ctrl gelir) ve macOS Option+Z karakter yazar (ör. Lehçe "ż", "Ω"); onları yutma.
-  const altGr = e.ctrlKey || e.metaKey || (e.getModifierState && e.getModifierState('AltGraph'));
-  if (e.altKey && !altGr && e.code === 'KeyZ' && !document.querySelector('dialog[open]')) { e.preventDefault(); toggleZen(); return; }
-  if (e.key === 'Escape' && document.body.classList.contains('zen') && !document.querySelector('dialog[open]')) { toggleZen(false); return; }
   const tag = (document.activeElement && document.activeElement.tagName) || '';
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   if (document.querySelector('dialog[open]')) return; // açık pencere varken kısayollar çalışmasın

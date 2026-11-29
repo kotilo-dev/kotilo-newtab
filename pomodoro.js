@@ -24,10 +24,19 @@ function setAlarm() {
   if (pomo.running) ext.alarms.create('pomodoro', { when: pomo.endsAt });
   else ext.alarms.clear('pomodoro');
 }
-function pomoNext(st) { // background.js'teki nextState ile aynı kural
+function pomoLog(st) { // background.js'teki logFocus ile aynı kural
+  if (st.mode !== 'focus') return st.log;
+  const key = ymd(new Date()), log = { ...(st.log || {}) };
+  const [m, n] = log[key] || [0, 0];
+  log[key] = [m + pomoDur('focus') / 60e3, n + 1];
+  const keys = Object.keys(log).sort();
+  for (const k of keys.slice(0, Math.max(0, keys.length - 60))) delete log[k];
+  return log;
+}
+function pomoNext(st, skipped) { // background.js'teki nextState ile aynı kural; atlanan oturum günlüğe yazılmaz
   const round = st.mode === 'focus' ? (st.round || 0) + 1 : (st.round || 0);
   const mode = st.mode === 'focus' ? (round % 4 === 0 ? 'long' : 'short') : 'focus';
-  return { ...st, mode, round, running: false, endsAt: null, remaining: pomoDur(mode), finishedAt: Date.now(), finishedMode: st.mode };
+  return { ...st, mode, round, running: false, endsAt: null, remaining: pomoDur(mode), finishedAt: Date.now(), finishedMode: st.mode, log: skipped ? st.log : pomoLog(st) };
 }
 
 async function pomoStartPause() {
@@ -36,7 +45,7 @@ async function pomoStartPause() {
   setAlarm();
 }
 async function pomoReset() { await savePomo({ ...pomo, running: false, endsAt: null, remaining: pomoDur(pomo.mode) }); setAlarm(); }
-async function pomoSkip() { await savePomo({ ...pomoNext(pomo), finishedAt: null }); setAlarm(); }
+async function pomoSkip() { await savePomo({ ...pomoNext(pomo, true), finishedAt: null }); setAlarm(); }
 async function pomoSetMode(mode) { await savePomo({ ...pomo, mode, running: false, endsAt: null, remaining: pomoDur(mode) }); setAlarm(); }
 
 // Kısa, yumuşak bir zil sesi (dosya gerektirmez).
@@ -55,7 +64,37 @@ function chime() {
   } catch { /* ses çalınamazsa sessiz geç */ }
 }
 
+/* ---- Pomodoro kartının İstatistik sekmesi: pomo.log'dan bugün, son 7 gün ve gün serisi ---- */
+const psDayFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'short' });
+let psKey = '';
+function renderPomoStats() {
+  const log = (pomo && pomo.log) || {};
+  const key = JSON.stringify(log) + ymd(new Date());
+  if (key === psKey) return; // her saniye çağrılır; yalnızca değişince çiz
+  psKey = key;
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
+  const vals = days.map((d) => (log[ymd(d)] || [0, 0]));
+  const max = Math.max(25, ...vals.map((v) => v[0]));
+  const [tm, tc] = vals[6];
+  $('psToday').textContent = fmtMin(tm);
+  $('psTodayLbl').textContent = t('ps.today') + ' · ' + tn('ps.sessions', tc);
+  $('psChart').replaceChildren(...days.map((d, i) => el('div', { class: 'ps-col' + (i === 6 ? ' today' : ''), title: psDayFmt.format(d) + ': ' + fmtMin(vals[i][0]) },
+    el('div', { class: 'ps-bar-wrap' }, el('div', { class: 'ps-bar', style: `height:${Math.round(100 * vals[i][0] / max)}%` })),
+    el('small', { text: psDayFmt.format(d) }))));
+  $('psChart').setAttribute('aria-label', days.map((d, i) => psDayFmt.format(d) + ' ' + fmtMin(vals[i][0])).join(', '));
+  const week = vals.reduce((s, v) => s + v[0], 0);
+  $('psWeek').textContent = t('ps.week', { time: fmtMin(week), n: vals.reduce((s, v) => s + v[1], 0) });
+  // Seri: bugün odak yoksa dünden geriye, en az bir oturum olan kesintisiz gün sayısı.
+  let k = 0;
+  const d = new Date();
+  if (!log[ymd(d)]) d.setDate(d.getDate() - 1);
+  while (log[ymd(d)]) { k++; d.setDate(d.getDate() - 1); }
+  $('psStreak').textContent = k ? '🔥 ' + tn('ps.streak', k) : '';
+}
+const fmtMin = (m) => (m >= 60 ? t('ps.hm', { h: Math.floor(m / 60), m: Math.round(m % 60) }) : t('ps.m', { m: Math.round(m) }));
+
 function renderPomo() {
+  renderPomoStats();
   if (!pomo) return;
   const ms = remainingMs();
   $('pomoTime').textContent = fmtClock(ms);
@@ -88,6 +127,18 @@ setInterval(() => {
   }
   renderPomo();
 }, 1000);
+
+// Sayaç / İstatistik sekmesi; son seçilen bu cihazda hatırlanır.
+function setPomoTab(stats) {
+  $('pomoTimer').hidden = stats;
+  $('pomoStats').hidden = !stats;
+  $('pomoTabTimer').setAttribute('aria-selected', String(!stats));
+  $('pomoTabStats').setAttribute('aria-selected', String(stats));
+  if (stats) { psKey = ''; renderPomoStats(); }
+}
+$('pomoTabTimer').addEventListener('click', () => { setPomoTab(false); store.set('pomoTab', 'timer'); });
+$('pomoTabStats').addEventListener('click', () => { setPomoTab(true); store.set('pomoTab', 'stats'); });
+store.get('pomoTab', 'timer').then((v) => setPomoTab(v === 'stats'));
 
 $('pomoStart').addEventListener('click', pomoStartPause);
 $('pomoReset').addEventListener('click', pomoReset);

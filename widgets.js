@@ -181,7 +181,7 @@ $('note').addEventListener('input', () => {
    Kenar çubuğu sekmeleri: Bookmarks / Recent (son kapatılanlar) / Top sites (en çok ziyaret edilenler)
    ========================================================= */
 let sideTab = 'bm';
-const SIDE_PANES = { bm: 'paneBm', closed: 'paneClosed', top: 'paneTop', news: 'paneNews' };
+const SIDE_PANES = { bm: 'paneBm', closed: 'paneClosed', sess: 'paneSess', top: 'paneTop', news: 'paneNews' };
 function emptyRow(text) { return el('div', { class: 'side-empty', text }); }
 
 function setSideTab(tab) {
@@ -196,7 +196,8 @@ function setSideTab(tab) {
   $('sideAdd').style.visibility = sideTab === 'bm' || sideTab === 'news' ? '' : 'hidden';
   $('sideAdd').title = sideTab === 'news' ? t('news.addFeed') : t('side.add');
   $('side').scrollTop = 0;
-  if (sideTab === 'closed') { renderClosed(); renderSessions(); }
+  if (sideTab === 'closed') renderClosed();
+  if (sideTab === 'sess') renderSessions();
   if (sideTab === 'top') renderTop();
   if (sideTab === 'news' && typeof openNews === 'function') openNews();
 }
@@ -269,11 +270,11 @@ async function sessFolder(create) {
   if (found) return found;
   return create ? ext.bookmarks.create({ parentId: root.id, title: SESS_FOLDER }) : null;
 }
+const sessOpen = new Set(); // içeriği açık oturumların id'leri; yeniden çizimde korunur
 async function renderSessions() {
-  const sec = $('sessSec');
-  sec.hidden = !sessSupported;
-  if (!sessSupported) return;
   const box = $('sessList');
+  $('sessSave').hidden = !sessSupported;
+  if (!sessSupported) { box.replaceChildren(emptyRow(t('side.extOnly'))); return; }
   let kids = [];
   try {
     const f = await sessFolder(false);
@@ -282,12 +283,29 @@ async function renderSessions() {
   kids.sort((a, b) => (b.dateAdded || 0) - (a.dateAdded || 0));
   if (!kids.length) { box.replaceChildren(emptyRow(t('sess.empty'))); return; }
   const restore = (urls) => { if (urls.length) Promise.resolve(ext.windows.create({ url: urls })).catch((e) => console.warn('[new-tab] restore session', e)); };
-  box.replaceChildren(...kids.slice(0, 10).map((k) => {
-    const urls = (k.children || []).map((c) => c.url).filter(httpOnly);
-    const main = el('button', { class: 'side-item', title: t('sess.restore') },
-      el('span', { class: 'fav', text: '🗗' }), el('span', { class: 'name', text: k.title }),
+  box.replaceChildren(...kids.map((k) => {
+    const links = (k.children || []).filter((c) => httpOnly(c.url));
+    const urls = links.map((c) => c.url);
+    const open = sessOpen.has(k.id);
+    // Satıra tıklamak oturumdaki sekmeleri gösterir/gizler; geri yükleme ayrı düğmede.
+    const main = el('button', { class: 'side-item sess-main' + (open ? ' open' : ''), title: k.title + '\n' + t('sess.show'), 'aria-expanded': String(open) },
+      svg(CHEVRON), el('span', { class: 'name', text: k.title }),
       el('small', { text: tn('closed.tabs', urls.length) }));
-    main.addEventListener('click', () => restore(urls));
+    const tabsBox = el('div', { class: 'side-list sess-tabs', hidden: !open },
+      ...(links.length ? links.map((c) => {
+        const a = el('a', { class: 'side-item', href: c.url, title: (c.title ? c.title + '\n' : '') + c.url },
+          favImg(c.url), el('span', { class: 'name', text: c.title || hostOf(c.url) }));
+        return a;
+      }) : [emptyRow(t('bmpop.empty'))]));
+    main.addEventListener('click', () => {
+      const now = !sessOpen.has(k.id);
+      if (now) sessOpen.add(k.id); else sessOpen.delete(k.id);
+      main.classList.toggle('open', now); main.setAttribute('aria-expanded', String(now));
+      tabsBox.hidden = !now;
+    });
+    const go = el('button', { class: 'sess-act', title: t('sess.restore'), 'aria-label': t('sess.restore') + ': ' + k.title, text: '⧉' });
+    go.disabled = !urls.length;
+    go.addEventListener('click', () => restore(urls));
     const ren = el('button', { class: 'sess-act', title: t('sess.rename'), 'aria-label': t('sess.rename'), text: '✎' });
     ren.addEventListener('click', async () => {
       const v = await openDialog({ title: t('sess.rename'), fields: [{ key: 'title', label: t('dlg.name'), value: k.title, placeholder: t('sess.namePh') }] });
@@ -295,14 +313,15 @@ async function renderSessions() {
       try { await ext.bookmarks.update(k.id, { title: v.title }); } catch { /* silinmiş olabilir */ }
       renderSessions();
     });
-    const del = el('button', { class: 'sess-act sess-del',title: t('sess.delete'), 'aria-label': t('sess.delete'), text: '✕' });
+    const del = el('button', { class: 'sess-act sess-del', title: t('sess.delete'), 'aria-label': t('sess.delete'), text: '✕' });
     del.addEventListener('click', async () => {
       const ok = await openDialog({ title: t('sess.delete'), message: t('sess.deleteMsg', { name: k.title }), okText: t('sess.delete'), danger: true });
       if (!ok) return;
       try { await ext.bookmarks.removeTree(k.id); } catch { /* zaten silinmiş */ }
+      sessOpen.delete(k.id);
       renderSessions();
     });
-    return el('div', { class: 'sess-row' }, main, ren, del);
+    return el('div', { class: 'sess-item' }, el('div', { class: 'sess-row' }, main, go, ren, del), tabsBox);
   }));
 }
 async function saveSession() {
@@ -329,7 +348,7 @@ async function saveSession() {
 if (sessSupported) {
   $('sessSave').addEventListener('click', saveSession);
   let sessTimer;
-  const sessRefresh = () => { clearTimeout(sessTimer); sessTimer = setTimeout(() => { if (sideTab === 'closed') renderSessions(); }, 250); };
+  const sessRefresh = () => { clearTimeout(sessTimer); sessTimer = setTimeout(() => { if (sideTab === 'sess') renderSessions(); }, 250); };
   for (const ev of ['onCreated', 'onRemoved', 'onChanged', 'onMoved', 'onImportEnded']) {
     ext.bookmarks[ev] && ext.bookmarks[ev].addListener(sessRefresh);
   }
@@ -533,18 +552,16 @@ async function loadPhoto() {
   const gen = ++bgGen;
   const mode = await getBgMode();
   if (gen !== bgGen) return;
-  const credit = $('credit');
-  const btn = el('button', { text: t('bg.btn') });
-  btn.addEventListener('click', toggleBgPanel);
+  const credit = $('credit'); // yalnızca künye ve uyarı metni; arka plan düğmesi sabit (#bgBtn)
 
-  if (mode === 'off') { hideBg(); credit.replaceChildren(btn); return; }
+  if (mode === 'off') { hideBg(); credit.replaceChildren(); return; }
 
   if (mode === 'potd') {
     const p = await getPotd().catch(() => null);
     if (gen !== bgGen) return;
-    if (!p) { hideBg(); credit.replaceChildren(btn); return; }
+    if (!p) { hideBg(); credit.replaceChildren(); return; }
     showBg(p.url, gen);
-    credit.replaceChildren(...[potdCredit(p), btn].filter(Boolean));
+    credit.replaceChildren(...[potdCredit(p)].filter(Boolean));
     return;
   }
 
@@ -552,7 +569,7 @@ async function loadPhoto() {
     const list = await wpAll().catch(() => []);
     const pin = await store.get('bgPick', null);
     if (gen !== bgGen) return;
-    if (!list.length) { hideBg(); credit.replaceChildren(el('span', { text: t('bg.none') }), btn); return; }
+    if (!list.length) { hideBg(); credit.replaceChildren(el('span', { text: t('bg.none') })); return; }
     let pick = list.find((w) => w.id === pin);
     if (!pick) { // sabit seçim yoksa her yeni sekmede farklı bir fotoğraf (bir öncekinin aynısı gelmez)
       const last = await store.get('bgLast', null);
@@ -563,18 +580,19 @@ async function loadPhoto() {
     if (pick.kind === 'video' && !reduceMotion.matches) showVideo(URL.createObjectURL(pick.blob), gen);
     else if (pick.kind === 'video') { if (pick.poster) showBg(URL.createObjectURL(pick.poster), gen); } // hareketi azalt: sabit kare
     else showBg(URL.createObjectURL(pick.blob), gen);
-    credit.replaceChildren(btn);
+    credit.replaceChildren();
     return;
   }
 
-  hideBg(); credit.replaceChildren(btn); // beklenmeyen kip: düz arka plan
+  hideBg(); credit.replaceChildren(); // beklenmeyen kip: düz arka plan
 }
 
-/* ---- Arka plan ayar paneli ---- */
+/* ---- Arka plan ayarları: Ayarlar → Görünüm içindeki #bgBox (düzenin parçası, layouts.js) ---- */
 let thumbUrls = [];
 async function renderBgPanel() {
   const mode = await getBgMode();
-  document.querySelectorAll('#bgPanel .seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  if (typeof refreshLayoutUI === 'function') refreshLayoutUI(); // arka plan değişti: kaydedilmemiş değişiklik var mı?
+  document.querySelectorAll('#bgBox .seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
   $('ownBox').hidden = mode !== 'own';
   $('potdNote').hidden = mode !== 'potd';
   if (mode !== 'own') return;
@@ -605,12 +623,7 @@ async function renderBgPanel() {
     : validPin ? t('bg.pinnedState')
     : tn('bg.count', list.length);
 }
-function toggleBgPanel() {
-  const p = $('bgPanel'); p.hidden = !p.hidden;
-  if (!p.hidden) renderBgPanel();
-}
-$('bgClose').addEventListener('click', () => { $('bgPanel').hidden = true; });
-document.querySelectorAll('#bgPanel .seg button').forEach((b) => b.addEventListener('click', async () => {
+document.querySelectorAll('#bgBox .seg button').forEach((b) => b.addEventListener('click', async () => {
   await store.set('bgMode', b.dataset.mode);
   renderBgPanel(); loadPhoto();
 }));
@@ -619,7 +632,7 @@ const MAX_VIDEO_MB = 200;
 async function addWallpapers(files) {
   const all = [...files].filter((f) => /^(image|video)\//.test(f.type));
   if (!all.length) return;
-  $('bgPanel').hidden = false;
+  toggleSettings(true); setSetTab('look'); $('bgBox').scrollIntoView({ block: 'nearest' }); // ilerleme ve sonuç orada görünür
   $('wpState').textContent = t('bg.adding');
   const skipped = [];
   let lastId = null;
@@ -656,6 +669,55 @@ document.addEventListener('drop', (e) => {
   e.preventDefault();
   addWallpapers(e.dataTransfer.files);
 });
+
+/* =========================================================
+   Kart şeridi: kartlar tek satırda. Bir sayfadaki kart yeri sayısı (--per) şeridin genişliğinden hesaplanır:
+   kart başına en az CARD_MIN piksel, en fazla CARD_PER_MAX yer. Geniş kart (settings.wide) iki yer kaplar.
+   Kartlar sayfayı doldurmuyorsa kart genişliği dörtlü düzendeki gibi kalır ve kartlar ortalanır (tek kart ekranı kaplamasın).
+   Sığmayanlara oklar, sayfa noktaları, dokunmatik yüzey / Shift+tekerlek ve Tab ile gidilir.
+   ========================================================= */
+const CARD_MIN = 260, CARD_PER_MAX = 5;
+const strip = $('cards');
+let cardPer = 4;
+const shownCards = () => [...strip.children].filter((c) => !c.hidden);
+const stripGap = () => parseFloat(getComputedStyle(strip).columnGap) || 14;
+const stripPage = () => strip.clientWidth + stripGap(); // bir sayfa = görünen kartlar + bir boşluk
+
+const cardSlots = () => shownCards().reduce((n, c) => n + (c.classList.contains('wide') ? 2 : 1), 0);
+function layoutCards() {
+  const slots = cardSlots();
+  const fit = Math.max(1, Math.floor((strip.clientWidth + stripGap()) / (CARD_MIN + stripGap())));
+  // Sayfayı dolduracak kadar kart varsa sığan kadar (en çok 5); yoksa 4 yer genişliği korunur, kartlar ortada durur.
+  cardPer = slots >= Math.min(CARD_PER_MAX, fit) ? Math.min(CARD_PER_MAX, fit) : Math.min(CARD_PER_MAX - 1, fit);
+  strip.style.setProperty('--per', cardPer);
+  strip.classList.toggle('few', slots < cardPer);
+  updateCardNav();
+}
+function updateCardNav() {
+  const max = strip.scrollWidth - strip.clientWidth;
+  const over = max > 1;
+  $('widgetsWrap').classList.toggle('overflow', over);
+  $('cardsPrev').disabled = strip.scrollLeft <= 1;
+  $('cardsNext').disabled = strip.scrollLeft >= max - 1;
+  const pages = over ? Math.ceil(cardSlots() / cardPer) : 0;
+  const cur = strip.scrollLeft >= max - 1 ? pages - 1 : Math.round(strip.scrollLeft / stripPage());
+  const dots = $('cardsDots');
+  if (dots.children.length !== pages) {
+    dots.replaceChildren(...Array.from({ length: pages }, (_, i) => {
+      const b = el('button', { type: 'button', 'aria-label': t('cards.page', { n: i + 1 }) });
+      b.addEventListener('click', () => strip.scrollTo({ left: i * stripPage() }));
+      return b;
+    }));
+  }
+  [...dots.children].forEach((b, i) => b.setAttribute('aria-current', String(i === cur)));
+}
+$('cardsPrev').addEventListener('click', () => strip.scrollBy({ left: -stripPage() }));
+$('cardsNext').addEventListener('click', () => strip.scrollBy({ left: stripPage() }));
+strip.addEventListener('scroll', updateCardNav, { passive: true }); // ucuz: birkaç sınıf ve öznitelik
+new ResizeObserver(layoutCards).observe(strip);
+// Kart açılıp kapanınca (hidden) ya da sırası değişince yeniden hesapla; kartların içindeki değişiklikler yok sayılır.
+new MutationObserver((list) => { if (list.some((m) => m.type === 'childList' || m.target.parentElement === strip)) layoutCards(); })
+  .observe(strip, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
 
 /* =========================================================
    Başlatma
