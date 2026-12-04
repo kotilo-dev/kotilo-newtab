@@ -4,8 +4,8 @@
 Kotilo New Tab
 
 ## Status
-- Firefox (AMO): public since 2026-11-09 at https://addons.mozilla.org/firefox/addon/kotilo-new-tab/ (first version 3.0.0, current 3.3.0 submitted 2026-11-29; MIT, category Tabs). The privacy policy text must be pasted in the Developer Hub (the API ignored it).
-- Chrome Web Store: public since 2026-11-13 at https://chromewebstore.google.com/detail/kotilo-new-tab/jkalagachkdlnpmbgaoimmgkpgmbnhii (first version 3.0.0, current 3.3.0 submitted 2026-11-29; store ID jkalagachkdlnpmbgaoimmgkpgmbnhii; differs from the unpacked ID because store packages have no `key`). Upload new versions as dist/kotilo-newtab-<version>-chrome-store.zip.
+- Firefox (AMO): public since 2026-11-09 at https://addons.mozilla.org/firefox/addon/kotilo-new-tab/ (first version 3.0.0, current 3.3.1 submitted 2026-12-04; MIT, category Tabs). The privacy policy text must be pasted in the Developer Hub (the API ignored it).
+- Chrome Web Store: public since 2026-11-13 at https://chromewebstore.google.com/detail/kotilo-new-tab/jkalagachkdlnpmbgaoimmgkpgmbnhii (first version 3.0.0, current 3.3.1 prepared 2026-12-04; store ID jkalagachkdlnpmbgaoimmgkpgmbnhii; differs from the unpacked ID because store packages have no `key`). Upload new versions as dist/kotilo-newtab-<version>-chrome-store.zip.
 
 ## Links
 - Product page / homepage: https://kotilo.dev/newtab/

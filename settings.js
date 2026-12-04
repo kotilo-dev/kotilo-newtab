@@ -428,7 +428,7 @@ async function exportBackup() {
   for (const k of BK_LOCAL) local[k] = await store.get(k, null);
   try { local.lang = getLangPref(); } catch { /* yok say */ }
   for (const o of [sync, local]) for (const k of Object.keys(o)) if (o[k] === null) delete o[k];
-  let version = '3.3.0';
+  let version = '3.3.1';
   try { version = ext.runtime.getManifest().version; } catch { /* önizleme */ }
   const out = { app: 'kotilo-newtab', format: 1, version, exportedAt: new Date().toISOString(), sync, local };
   const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })), download: `kotilo-newtab-backup-${new Date().toISOString().slice(0, 10)}.json` });
