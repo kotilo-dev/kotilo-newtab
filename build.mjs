@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const out = join(root, 'dist', 'firefox');
-const FILES = ['newtab.html', 'newtab.css', 'i18n.js', 'newtab.js', 'widgets.js', 'manage.js', 'layouts.js', 'quick.js', 'settings.js', 'markets.js', 'calendar.js', 'news.js', 'pomodoro.js', 'countdown.js', 'habits.js', 'reading.js', 'agenda.js', 'github.js', 'palette.js', 'background.js', 'icons', '_locales'];
+const FILES = ['newtab.html', 'newtab.css', 'i18n.js', 'newtab.js', 'widgets.js', 'manage.js', 'layouts.js', 'quick.js', 'settings.js', 'markets.js', 'calendar.js', 'news.js', 'pomodoro.js', 'countdown.js', 'habits.js', 'reading.js', 'agenda.js', 'github.js', 'palette.js', 'liquid.js', 'background.js', 'icons', '_locales'];
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
