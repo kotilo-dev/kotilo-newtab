@@ -4,7 +4,7 @@
 
 Part of [Kotilo](https://kotilo.dev) · Türkçe: [aşağıda](#türkçe)
 
-![Kotilo New Tab: bookmarks sidebar, clock, search, to-dos, notes, markets and the picture of the day](store/screenshots/1-main.png)
+![Kotilo New Tab: bookmarks sidebar, clock, search, quick launch, agenda, weather and the picture of the day](store/screenshots/1-main.png)
 
 **How to use it:** see the [illustrated user guide in the wiki](https://github.com/kotilo-dev/kotilo-newtab/wiki).
 

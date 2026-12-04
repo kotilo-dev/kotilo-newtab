@@ -97,6 +97,6 @@ No. All code is in the package; only data (JSON, XML) is fetched.
 - The developer does not collect or transfer user data; no data is sold or used for advertising or credit decisions.
 
 ## Screenshots
-`store/screenshots/` holds six 1280×800 PNGs of version 3.2.0, made with sample data and the Wikimedia Commons picture of the day: (1) start page, (2) search across tabs, bookmarks and the web, (3) bookmark folder in the sidebar, (4) news feeds, (5) settings panel, (6) zen mode. Screenshot 6 shows zen mode, which 3.3.0 removed; replace it (and refresh the set) before or soon after 3.3.0 goes live. More screenshots and a how-to guide: https://github.com/kotilo-dev/kotilo-newtab/wiki
+`store/screenshots/` holds six 1280×800 PNGs (no transparency) of version 3.3.0, made with sample data: (1) start page with quick launch, agenda and weather, (2) command palette (type > in the search box), (3) layouts in the settings panel, with a time schedule, (4) countdown, habits, reading list and agenda cards, (5) bookmark menu with the sidebar hidden, (6) news feeds in the sidebar. More screenshots and a how-to guide: https://github.com/kotilo-dev/kotilo-newtab/wiki
 
-Background in all five: Sanford Robinson Gifford, *The Artist Sketching at Mount Desert, Maine* (1864–1865), National Gallery of Art, Washington, accession 2004.99.1. Public domain (NGA Open Access): https://www.nga.gov/artworks/121618-artist-sketching-mount-desert-maine
+Background in all six: the Wikimedia Commons picture of the day for 29 November 2026, *Poplar Sunset Douar Chiker Morocco* by Timothy A. Gonsalves, CC BY-SA 4.0 (the credit line is visible in each screenshot): https://commons.wikimedia.org/wiki/File:Poplar_Sunset_Douar_Chiker_Morocco_Nov25_A7CR_09360.jpg
