@@ -20,7 +20,10 @@ let baseQuick = []; // Varsayılan'ın kayıtlı hızlı erişim siteleri (senkr
 
 const isLayoutState = (v) => v && typeof v === 'object' && Array.isArray(v.list)
   && v.list.every((l) => l && typeof l === 'object' && l.id != null && typeof l.name === 'string' && l.layout && typeof l.layout === 'object');
-const layoutsReady = store.get('layouts', null).then(async (v) => {
+// Bütün betikler çalışmadan (DOMContentLoaded) hazır sayılmaz: savedView settings.js'teki baseLayout'u okur ve depo yanıtı
+// settings.js yüklenmeden gelirse "baseLayout is not defined" hatası olur (önizlemede görüldü).
+const domReady = new Promise((r) => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, { once: true }) : r()));
+const layoutsReady = Promise.all([store.get('layouts', null), domReady]).then(async ([v]) => {
   if (isLayoutState(v)) {
     const active = v.list.some((l) => l.id === v.active) ? v.active : null;
     const draft = v.draft && typeof v.draft === 'object' && active === v.active ? v.draft : null;
