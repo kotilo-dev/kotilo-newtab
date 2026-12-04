@@ -577,7 +577,9 @@ async function loadPhoto() {
       pick = pool[Math.floor(Math.random() * pool.length)];
       store.set('bgLast', pick.id);
     }
-    if (pick.kind === 'video' && !reduceMotion.matches) showVideo(URL.createObjectURL(pick.blob), gen);
+    const playVideo = !reduceMotion.matches || await store.get('bgMotion', false); // "yine de oynat" bu cihazda saklanır
+    if (gen !== bgGen) return;
+    if (pick.kind === 'video' && playVideo) showVideo(URL.createObjectURL(pick.blob), gen);
     else if (pick.kind === 'video') { if (pick.poster) showBg(URL.createObjectURL(pick.poster), gen); } // hareketi azalt: sabit kare
     else showBg(URL.createObjectURL(pick.blob), gen);
     credit.replaceChildren();
@@ -619,6 +621,9 @@ async function renderBgPanel() {
     });
     return tile;
   }));
+  // Sistem "hareketi azalt" diyorsa canlı duvar kâğıdı sabit kare gösterir; nedenini söyle ve yine de oynatma seçeneği sun.
+  $('wpMotionBox').hidden = !(reduceMotion.matches && list.some((w) => w.kind === 'video'));
+  $('wpMotion').checked = !!(await store.get('bgMotion', false));
   $('wpState').textContent = !list.length ? t('bg.help')
     : validPin ? t('bg.pinnedState')
     : tn('bg.count', list.length);
@@ -656,6 +661,7 @@ async function addWallpapers(files) {
   await renderBgPanel(); loadPhoto();
   if (skipped.length) $('wpState').textContent = t('bg.notAdded', { list: skipped.join(', ') });
 }
+$('wpMotion').addEventListener('change', async (e) => { await store.set('bgMotion', e.target.checked); loadPhoto(); });
 $('wpFile').addEventListener('change', (e) => { addWallpapers(e.target.files); e.target.value = ''; });
 
 // Sayfaya fotoğraf sürükleyip bırakınca doğrudan duvar kâğıdı olarak eklenir.

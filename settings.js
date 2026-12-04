@@ -383,7 +383,7 @@ $('clockForm').addEventListener('submit', async (e) => {
    Önbellekler, Finnhub anahtarı ve duvar kâğıtları dışarıda kalır.
    --------------------------------------------------------- */
 const BK_SYNC = ['settings', 'focus', 'todos', 'feeds', 'quick', 'countdowns', 'habits', 'events'];
-const BK_LOCAL = ['note', 'clicks', 'loc', 'bgMode', 'newsFilter', 'layouts', 'reading', 'icsUrl'];
+const BK_LOCAL = ['note', 'clicks', 'loc', 'bgMode', 'bgMotion', 'newsFilter', 'layouts', 'reading', 'icsUrl'];
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 // Her anahtarın beklenen türü: elle düzenlenmiş bir dosya yanlış türde değer yazıp bütün senkron cihazlarda
 // sayfayı her açılışta bozmasın. Türü tutmayan anahtar atlanır.
@@ -391,7 +391,7 @@ const BK_TYPE = {
   settings: isObj, focus: isObj, todos: Array.isArray, feeds: Array.isArray,
   quick: (v) => Array.isArray(v) && v.every((q) => isObj(q) && typeof q.url === 'string' && !/^(javascript|data):/i.test(q.url.trim())),
   note: (v) => typeof v === 'string', clicks: isObj, loc: isObj,
-  bgMode: (v) => ['potd', 'own', 'off'].includes(v), newsFilter: (v) => typeof v === 'string',
+  bgMode: (v) => ['potd', 'own', 'off'].includes(v), bgMotion: (v) => typeof v === 'boolean', newsFilter: (v) => typeof v === 'string',
   // layouts.js; içindeki hızlı erişim adresleri de "quick" kuralıyla denetlenir
   layouts: (v) => isLayoutState(v) && v.list.every((l) => (l.quick == null || BK_TYPE.quick(l.quick)) && (l.schedule == null || isObj(l.schedule)))
     && (!v.draft || v.draft.quick == null || BK_TYPE.quick(v.draft.quick)),
